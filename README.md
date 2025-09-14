@@ -27,7 +27,7 @@ bkjob/
 ├── exception/              # Custom, handle exception
 ├── repository/             # Các interface JPA Repository
 ├── scheduler/              # Các task chạy theo lịch
-├── service/                # Cấu hình bảo mật JWT, OAuth2
+├── security/               # Cấu hình bảo mật JWT, OAuth2
 ├── service/                # Các chức năng nghiệp vụ
 ├── validator/              # Validator custom, check input data.
 └── BkjobApplication.java   # Entry point của Spring boot application.
