@@ -1,19 +1,94 @@
 package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.request.AuthenticationRequest;
+import com.hcmut.bkjob.dto.request.LogoutRequest;
 import com.hcmut.bkjob.dto.response.AuthenticationResponse;
+import com.hcmut.bkjob.dto.response.LogoutResponse;
+import com.hcmut.bkjob.entity.User;
+import com.hcmut.bkjob.exception.AppException;
+import com.hcmut.bkjob.exception.ErrorCode;
+import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.AuthenticationService;
+import com.nimbusds.jose.*;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jwt.JWTClaimsSet;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.security.core.parameters.P;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AuthenticationServiceImpl implements AuthenticationService {
+    UserRepository userRepository;
+    PasswordEncoder passwordEncoder;
+
+    @NonFinal
+    @Value("${jwt.signerKey}")
+    String signerKey;
+
+    @NonFinal
+    @Value("${jwt.accessDuration}")
+    long accessDuration;
+
+    @NonFinal
+    @Value("${jwt.refreshDuration}")
+    long refreshableDuration;
+
+
     @Override
-    public AuthenticationResponse login(AuthenticationRequest request) {
+    public AuthenticationResponse login(AuthenticationRequest request) throws JOSEException {
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        String password = request.getPassword();
+//        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
+        boolean authenticated = password.equals(user.getPassword());
+        if(!authenticated) {
+            throw new AppException(ErrorCode.PASSWORD_INCORRECT);
+        }
+        String accessToken = generateToken(user, true);
+        String refreshToken = generateToken(user, false);
+        return AuthenticationResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
+    }
+
+    String generateToken(User user, boolean isAccess) throws JOSEException {
+        JWSHeader jwsHeader = new JWSHeader(JWSAlgorithm.HS512);
+
+        JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
+                .jwtID(UUID.randomUUID().toString())
+                .issuer("bkjob.com")
+                .subject(user.getId().toString())
+                .issueTime(new Date())
+                .expirationTime(Date.from(
+                        Instant.now().plus(isAccess ? accessDuration : refreshableDuration, ChronoUnit.SECONDS)
+                ))
+                .claim("scope", user.getType().toString())
+                .build();
+
+        Payload payload = new Payload(jwtClaimsSet.toJSONObject());
+
+        JWSObject jwsObject = new JWSObject(jwsHeader,payload);
+
+        jwsObject.sign(new MACSigner(signerKey.getBytes()));
+        return jwsObject.serialize();
+    }
+
+    @Override
+    public LogoutResponse logout(LogoutRequest request){
         return null;
     }
 }
