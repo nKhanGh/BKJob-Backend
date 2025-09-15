@@ -14,20 +14,21 @@ import java.util.UUID;
 @Builder
 @Entity
 @Table(name = "users")
-public class User {
+public class User extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     private String email;
     private String password;
-    private String fullName;
     private String phoneNumber;
-    private String avatarUrl;
 
     @Enumerated(EnumType.STRING)
     private UserType type;     // "JOB_SEEKER" hoặc "RECRUITER"
 
     @Enumerated(EnumType.STRING)
     private UserStatus status;   // ACTIVE, INACTIVE
+
+    private String avatarUrl;
+
 }

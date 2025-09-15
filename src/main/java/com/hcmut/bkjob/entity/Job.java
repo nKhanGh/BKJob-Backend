@@ -9,6 +9,7 @@ import lombok.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "jobs")
@@ -17,10 +18,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Job {
+public class Job extends BaseEntity {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
     private String title;
     private String description;
@@ -35,18 +36,20 @@ public class Job {
 
     @Enumerated(EnumType.STRING)
     private WorkLocation workLocation;
-    private String educationRequired;
 
     @Enumerated(EnumType.STRING)
-    private Experience experienceRequire;
+    private Experience experienceRequired;
+
+    private String educationRequired;
+
     private String skillRequired;
 
     @Enumerated(EnumType.STRING)
     private JobStatus status; // OPEN, CLOSED
 
-    private Integer applicationCount;
-    private Integer viewCount;
     private LocalDate applicationDeadline;
+    private Integer viewCount;
+    private Integer applicationCount;
 
     @ManyToOne
     @JoinColumn(name = "recruiter_id")

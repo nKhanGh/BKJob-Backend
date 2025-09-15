@@ -13,13 +13,14 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Recruiter {
+public class Recruiter extends BaseEntity {
     @Id
-    private UUID id;
+    @Column(name = "user_id")
+    private UUID userId;
 
     @OneToOne
     @MapsId
-    @JoinColumn(name = "id")
+    @JoinColumn(name = "user_id")
     private User user;
 
     private String name;

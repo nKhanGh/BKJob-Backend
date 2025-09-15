@@ -14,15 +14,17 @@ import java.util.UUID;
 @Builder
 @Entity
 @Table(name = "job_seekers")
-public class JobSeeker {
+public class JobSeeker extends BaseEntity {
     @Id
-    private UUID id; // cùng id với User
+    @Column(name = "user_id")
+    private UUID userId; // cùng id với User
 
     @OneToOne
     @MapsId
-    @JoinColumn(name = "id")
+    @JoinColumn(name = "user_id")
     private User user;
 
+    private String fullName;
     private String gender;
     private String bio;
     private LocalDate dob;
