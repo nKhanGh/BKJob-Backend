@@ -1,17 +1,22 @@
 package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.request.AuthenticationRequest;
+import com.hcmut.bkjob.dto.request.IntrospectRequest;
 import com.hcmut.bkjob.dto.request.LogoutRequest;
 import com.hcmut.bkjob.dto.response.AuthenticationResponse;
+import com.hcmut.bkjob.dto.response.IntrospectResponse;
 import com.hcmut.bkjob.dto.response.LogoutResponse;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.AuthenticationService;
+import com.hcmut.bkjob.service.RedisService;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,10 +27,12 @@ import org.springframework.security.core.parameters.P;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.text.ParseException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +40,7 @@ import java.util.UUID;
 public class AuthenticationServiceImpl implements AuthenticationService {
     UserRepository userRepository;
     PasswordEncoder passwordEncoder;
+    RedisService redisService;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -87,8 +95,55 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return jwsObject.serialize();
     }
 
+    SignedJWT verifyToken(String token) throws JOSEException, ParseException {
+        JWSVerifier jwsVerifier = new MACVerifier(signerKey.getBytes());
+
+        SignedJWT signedJWT = SignedJWT.parse(token);
+
+        Date expiryDate = signedJWT.getJWTClaimsSet().getExpirationTime();
+
+        var verified = signedJWT.verify(jwsVerifier);
+
+        String id = "auth:blacklist:" + signedJWT.getJWTClaimsSet().getJWTID();
+
+        if(!verified || expiryDate.before(new Date())){
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        if(redisService.hasKey(id)){
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        return signedJWT;
+    }
+    void saveTokenToRedis(String token) throws ParseException, JOSEException {
+        SignedJWT signedJWT = verifyToken(token);
+        String id = signedJWT.getJWTClaimsSet().getJWTID();
+        long duration = signedJWT.getJWTClaimsSet().getExpirationTime().getTime() - System.currentTimeMillis();
+        redisService.setValue("auth:blacklist:" + id, token, duration, TimeUnit.MILLISECONDS);
+    }
+
     @Override
-    public LogoutResponse logout(LogoutRequest request){
-        return null;
+    public LogoutResponse logout(LogoutRequest request) throws ParseException, JOSEException {
+        String accessToken = request.getAccessToken();
+        String refreshToken = request.getRefreshToken();
+        saveTokenToRedis(accessToken);
+        saveTokenToRedis(refreshToken);
+        return LogoutResponse.builder()
+                .result(true)
+                .build();
+    }
+
+    @Override
+    public IntrospectResponse introspect(IntrospectRequest request) throws ParseException, JOSEException {
+        boolean authenticated = true;
+        try{
+            verifyToken(request.getToken());
+        } catch (AppException e){
+            authenticated = false;
+        }
+        return IntrospectResponse.builder()
+                .authenticated(authenticated)
+                .build();
     }
 }

@@ -14,6 +14,7 @@ public enum ErrorCode {
     UNCATEGORIZED_EXCEPTION(9999, "Uncategorized error!", HttpStatus.INTERNAL_SERVER_ERROR),
     USER_NOT_FOUND(400, "User not found", HttpStatus.BAD_REQUEST),
     PASSWORD_INCORRECT(400, "Password incorrect", HttpStatus.BAD_REQUEST),
+    UNAUTHENTICATED(400, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     ;
 
     int code;
