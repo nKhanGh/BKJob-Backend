@@ -83,6 +83,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                         Instant.now().plus(isAccess ? accessDuration : refreshableDuration, ChronoUnit.SECONDS)
                 ))
                 .claim("scope", user.getType().toString())
+                .claim("token_type", isAccess ? "access" : "refresh")
                 .build();
 
         Payload payload = new Payload(jwtClaimsSet.toJSONObject());
@@ -93,10 +94,15 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return jwsObject.serialize();
     }
 
-    SignedJWT verifyToken(String token) throws JOSEException, ParseException {
+    SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
         JWSVerifier jwsVerifier = new MACVerifier(signerKey.getBytes());
 
         SignedJWT signedJWT = SignedJWT.parse(token);
+
+        String tokenType = (String) signedJWT.getJWTClaimsSet().getClaim("token_type");
+        if(!isRefresh && tokenType.equals("refresh")) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
 
         Date expiryDate = signedJWT.getJWTClaimsSet().getExpirationTime();
 
@@ -114,8 +120,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         return signedJWT;
     }
-    void saveTokenToRedis(String token) throws ParseException, JOSEException {
-        SignedJWT signedJWT = verifyToken(token);
+    void saveTokenToRedis(String token, boolean isRefresh) throws ParseException, JOSEException {
+        SignedJWT signedJWT = verifyToken(token, isRefresh);
         String id = signedJWT.getJWTClaimsSet().getJWTID();
         long duration = signedJWT.getJWTClaimsSet().getExpirationTime().getTime() - System.currentTimeMillis();
         redisService.setValue("auth:blacklist:" + id, token, duration, TimeUnit.MILLISECONDS);
@@ -125,8 +131,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     public LogoutResponse logout(LogoutRequest request) throws ParseException, JOSEException {
         String accessToken = request.getAccessToken();
         String refreshToken = request.getRefreshToken();
-        saveTokenToRedis(accessToken);
-        saveTokenToRedis(refreshToken);
+        saveTokenToRedis(accessToken, false);
+        saveTokenToRedis(refreshToken, true);
         return LogoutResponse.builder()
                 .result(true)
                 .build();
@@ -134,21 +140,16 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public IntrospectResponse introspect(IntrospectRequest request) throws ParseException, JOSEException {
-        boolean authenticated = true;
-        try{
-            verifyToken(request.getToken());
-        } catch (AppException e){
-            authenticated = false;
-        }
+        verifyToken(request.getToken(), false);
         return IntrospectResponse.builder()
-                .authenticated(authenticated)
+                .authenticated(true)
                 .build();
     }
 
     @Override
     public RefreshTokenResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException {
         String token = request.getRefreshToken();
-        SignedJWT signedJwt = verifyToken(token);
+        SignedJWT signedJwt = verifyToken(token, true);
         String userId = signedJwt.getJWTClaimsSet().getSubject();
         User user = userRepository.findById(UUID.fromString(userId))
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
