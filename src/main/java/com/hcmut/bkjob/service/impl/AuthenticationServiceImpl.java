@@ -7,6 +7,7 @@ import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.AuthenticationService;
+import com.hcmut.bkjob.service.EmailService;
 import com.hcmut.bkjob.service.RedisService;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
@@ -37,6 +38,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     PasswordEncoder passwordEncoder;
     RedisService redisService;
     KafkaTemplate<String, String> kafkaTemplate;
+    private final EmailService emailService;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -166,5 +168,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         kafkaTemplate.send("otp-sending", email);
 
         return RegisterResponse.builder().result(true).build();
+    }
+
+    @Override
+    public EmailVerifyResponse verifyEmail(EmailVerifyRequest request) {
+        return emailService.verifyEmail(request);
     }
 }

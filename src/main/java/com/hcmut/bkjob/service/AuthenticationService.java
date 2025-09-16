@@ -12,4 +12,5 @@ public interface AuthenticationService {
     IntrospectResponse introspect(IntrospectRequest request) throws ParseException, JOSEException;
     RefreshTokenResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException;
     RegisterResponse register(RegisterRequest request);
+    EmailVerifyResponse verifyEmail(EmailVerifyRequest request);
 }

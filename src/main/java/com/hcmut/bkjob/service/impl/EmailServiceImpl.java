@@ -1,10 +1,8 @@
 package com.hcmut.bkjob.service.impl;
 
-import com.hcmut.bkjob.dto.request.EmailRequest;
-import com.hcmut.bkjob.dto.request.EmailSendRequest;
-import com.hcmut.bkjob.dto.request.MailRecipient;
-import com.hcmut.bkjob.dto.request.MailSender;
+import com.hcmut.bkjob.dto.request.*;
 import com.hcmut.bkjob.dto.response.EmailResponse;
+import com.hcmut.bkjob.dto.response.EmailVerifyResponse;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.httpClient.EmailClient;
@@ -89,5 +87,23 @@ public class EmailServiceImpl implements EmailService {
         } catch(FeignException e){
             throw new AppException(ErrorCode.CANNOT_SEND_EMAIL);
         }
+    }
+
+    @Override
+    public EmailVerifyResponse verifyEmail(EmailVerifyRequest request) {
+        String key = "OTP:" + request.getEmail();
+        String attemptsKey = "OTP_ATTEMPTS:" + request.getEmail();
+        Long attempts = redisService.increment(attemptsKey, 1);
+        if(attempts != null && attempts > 5){
+            throw new AppException(ErrorCode.TOO_MANY_ATTEMPTS);
+        }
+        boolean result = false;
+        String savedCode = redisService.getValue(key);
+        if(savedCode != null && savedCode.equals(request.getVerifyCode())){
+            result = true;
+            redisService.deleteKey(attemptsKey);
+            redisService.deleteKey(key);
+        }
+        return EmailVerifyResponse.builder().valid(result).build();
     }
 }

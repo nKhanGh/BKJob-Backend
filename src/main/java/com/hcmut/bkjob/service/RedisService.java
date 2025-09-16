@@ -7,4 +7,5 @@ public interface RedisService {
     public String getValue(String key);
     public void deleteKey(String key);
     public boolean hasKey(String key);
+    public Long increment(String key, long delta);
 }

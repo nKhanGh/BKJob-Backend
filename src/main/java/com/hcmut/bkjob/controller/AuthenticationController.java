@@ -1,14 +1,8 @@
 package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
-import com.hcmut.bkjob.dto.request.AuthenticationRequest;
-import com.hcmut.bkjob.dto.request.IntrospectRequest;
-import com.hcmut.bkjob.dto.request.LogoutRequest;
-import com.hcmut.bkjob.dto.request.RegisterRequest;
-import com.hcmut.bkjob.dto.response.AuthenticationResponse;
-import com.hcmut.bkjob.dto.response.IntrospectResponse;
-import com.hcmut.bkjob.dto.response.LogoutResponse;
-import com.hcmut.bkjob.dto.response.RegisterResponse;
+import com.hcmut.bkjob.dto.request.*;
+import com.hcmut.bkjob.dto.response.*;
 import com.hcmut.bkjob.service.AuthenticationService;
 import com.nimbusds.jose.JOSEException;
 import jakarta.validation.Valid;
@@ -54,6 +48,13 @@ public class AuthenticationController {
     ApiResponse<RegisterResponse> register(@RequestBody @Valid RegisterRequest request){
         return ApiResponse.<RegisterResponse>builder()
                 .result(authenticationService.register(request))
+                .build();
+    }
+
+    @PostMapping("/verify-email")
+    ApiResponse<EmailVerifyResponse> verifyEmail(@RequestBody @Valid EmailVerifyRequest request){
+        return ApiResponse.<EmailVerifyResponse>builder()
+                .result(authenticationService.verifyEmail(request))
                 .build();
     }
 }
