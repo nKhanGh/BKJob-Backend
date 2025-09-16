@@ -3,9 +3,11 @@ package com.hcmut.bkjob.service.impl;
 import com.hcmut.bkjob.dto.request.AuthenticationRequest;
 import com.hcmut.bkjob.dto.request.IntrospectRequest;
 import com.hcmut.bkjob.dto.request.LogoutRequest;
+import com.hcmut.bkjob.dto.request.RefreshTokenRequest;
 import com.hcmut.bkjob.dto.response.AuthenticationResponse;
 import com.hcmut.bkjob.dto.response.IntrospectResponse;
 import com.hcmut.bkjob.dto.response.LogoutResponse;
+import com.hcmut.bkjob.dto.response.RefreshTokenResponse;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
@@ -22,8 +24,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.security.core.parameters.P;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -144,6 +144,19 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
         return IntrospectResponse.builder()
                 .authenticated(authenticated)
+                .build();
+    }
+
+    @Override
+    public RefreshTokenResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException {
+        String token = request.getRefreshToken();
+        SignedJWT signedJwt = verifyToken(token);
+        String userId = signedJwt.getJWTClaimsSet().getSubject();
+        User user = userRepository.findById(UUID.fromString(userId))
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        String accessToken = generateToken(user, true);
+        return RefreshTokenResponse.builder()
+                .accessToken(accessToken)
                 .build();
     }
 }
