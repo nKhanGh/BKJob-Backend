@@ -15,6 +15,7 @@ public enum ErrorCode {
     USER_NOT_FOUND(400, "User not found", HttpStatus.BAD_REQUEST),
     PASSWORD_INCORRECT(400, "Password incorrect", HttpStatus.BAD_REQUEST),
     UNAUTHENTICATED(400, "Unauthenticated", HttpStatus.UNAUTHORIZED),
+    CANNOT_SEND_EMAIL(400, "Cannot send email", HttpStatus.BAD_REQUEST),
     ;
 
     int code;
