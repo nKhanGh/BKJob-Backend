@@ -16,6 +16,8 @@ public enum ErrorCode {
     PASSWORD_INCORRECT(400, "Password incorrect", HttpStatus.BAD_REQUEST),
     UNAUTHENTICATED(400, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     CANNOT_SEND_EMAIL(400, "Cannot send email", HttpStatus.BAD_REQUEST),
+    EMAIL_EXISTED(400, "Email already existed", HttpStatus.BAD_REQUEST),
+    PHONE_NUMBER_EXISTED(400, "Phone number already existed", HttpStatus.BAD_REQUEST),
     ;
 
     int code;

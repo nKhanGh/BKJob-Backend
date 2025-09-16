@@ -4,9 +4,11 @@ import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.request.AuthenticationRequest;
 import com.hcmut.bkjob.dto.request.IntrospectRequest;
 import com.hcmut.bkjob.dto.request.LogoutRequest;
+import com.hcmut.bkjob.dto.request.RegisterRequest;
 import com.hcmut.bkjob.dto.response.AuthenticationResponse;
 import com.hcmut.bkjob.dto.response.IntrospectResponse;
 import com.hcmut.bkjob.dto.response.LogoutResponse;
+import com.hcmut.bkjob.dto.response.RegisterResponse;
 import com.hcmut.bkjob.service.AuthenticationService;
 import com.nimbusds.jose.JOSEException;
 import jakarta.validation.Valid;
@@ -45,6 +47,13 @@ public class AuthenticationController {
     ApiResponse<IntrospectResponse> introspect(@RequestBody IntrospectRequest request) throws ParseException, JOSEException {
         return ApiResponse.<IntrospectResponse>builder()
                 .result(authenticationService.introspect(request))
+                .build();
+    }
+
+    @PostMapping("/register")
+    ApiResponse<RegisterResponse> register(@RequestBody @Valid RegisterRequest request){
+        return ApiResponse.<RegisterResponse>builder()
+                .result(authenticationService.register(request))
                 .build();
     }
 }

@@ -1,13 +1,7 @@
 package com.hcmut.bkjob.service.impl;
 
-import com.hcmut.bkjob.dto.request.AuthenticationRequest;
-import com.hcmut.bkjob.dto.request.IntrospectRequest;
-import com.hcmut.bkjob.dto.request.LogoutRequest;
-import com.hcmut.bkjob.dto.request.RefreshTokenRequest;
-import com.hcmut.bkjob.dto.response.AuthenticationResponse;
-import com.hcmut.bkjob.dto.response.IntrospectResponse;
-import com.hcmut.bkjob.dto.response.LogoutResponse;
-import com.hcmut.bkjob.dto.response.RefreshTokenResponse;
+import com.hcmut.bkjob.dto.request.*;
+import com.hcmut.bkjob.dto.response.*;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
@@ -24,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -41,6 +36,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     UserRepository userRepository;
     PasswordEncoder passwordEncoder;
     RedisService redisService;
+    KafkaTemplate<String, String> kafkaTemplate;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -158,5 +154,17 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return RefreshTokenResponse.builder()
                 .accessToken(accessToken)
                 .build();
+    }
+
+    @Override
+    public RegisterResponse register(RegisterRequest request) {
+        String email = request.getEmail();
+        if(userRepository.existsByEmail(email)){
+            throw new AppException(ErrorCode.EMAIL_EXISTED);
+        }
+
+        kafkaTemplate.send("otp-sending", email);
+
+        return RegisterResponse.builder().result(true).build();
     }
 }
