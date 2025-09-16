@@ -5,4 +5,5 @@ import com.hcmut.bkjob.dto.response.EmailResponse;
 
 public interface EmailService {
     public EmailResponse sendEmail(EmailSendRequest request);
+    void sendOtpEmail(String email);
 }
