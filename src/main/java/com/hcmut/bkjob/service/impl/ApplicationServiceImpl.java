@@ -5,6 +5,8 @@ import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.entity.Application;
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
+import com.hcmut.bkjob.exception.AppException;
+import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.ApplicationMapper;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import com.hcmut.bkjob.repository.JobRepository;
@@ -13,11 +15,8 @@ import com.hcmut.bkjob.service.ApplicationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,9 +29,9 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public ApplicationResponse create(ApplicationRequest request) {
         JobSeeker jobSeeker = jobSeekerRepository.findById(request.getJobSeekerId())
-                .orElseThrow(() -> new RuntimeException("Job seeker not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND));
         Job job = jobRepository.findById(request.getJobId())
-                .orElseThrow(() -> new RuntimeException("Job not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
 
         Application application = applicationMapper.toEntity(request, jobSeeker, job);
         return applicationMapper.toResponse(applicationRepository.save(application));
@@ -41,12 +40,12 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public ApplicationResponse update(UUID id, ApplicationRequest request) {
         Application application = applicationRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Application not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND));
 
         JobSeeker jobSeeker = jobSeekerRepository.findById(request.getJobSeekerId())
-                .orElseThrow(() -> new RuntimeException("Job seeker not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND));
         Job job = jobRepository.findById(request.getJobId())
-                .orElseThrow(() -> new RuntimeException("Job not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
         application.setCoverLetter(request.getCoverLetter());
         application.setStatus(request.getStatus());
         application.setSalaryExpect(request.getSalaryExpect());
@@ -65,7 +64,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public ApplicationResponse getById(UUID id) {
         return applicationRepository.findById(id)
                 .map(applicationMapper::toResponse)
-                .orElseThrow(() -> new RuntimeException("Application not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND));
     }
 
     @Override
@@ -73,6 +72,6 @@ public class ApplicationServiceImpl implements ApplicationService {
         return applicationRepository.findAll()
                 .stream()
                 .map(applicationMapper::toResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 }

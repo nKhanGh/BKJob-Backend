@@ -15,11 +15,9 @@ public class ApplicationResponse {
     private ApplicationStatus status;
     private Double salaryExpect;
 
-    private UUID jobSeekerId;
-    private String jobSeekerName;
+    private UserResponse userResponse;
 
-    private UUID jobId;
-    private String jobTitle;
+    private JobResponse jobResponse;
 
     private Instant createdAt;
     private Instant updatedAt;

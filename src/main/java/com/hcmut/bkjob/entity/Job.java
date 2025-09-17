@@ -48,8 +48,8 @@ public class Job extends BaseEntity {
     private JobStatus status; // OPEN, CLOSED
 
     private LocalDate applicationDeadline;
-    private Integer viewCount;
-    private Integer applicationCount;
+//    private Integer viewCount;
+//    private Integer applicationCount;
 
     @ManyToOne
     @JoinColumn(name = "recruiter_id")

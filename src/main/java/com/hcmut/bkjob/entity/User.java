@@ -34,4 +34,10 @@ public class User extends BaseEntity {
 
     private String avatarUrl;
 
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private JobSeeker jobSeeker;
+
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private Recruiter recruiter;
+
 }
