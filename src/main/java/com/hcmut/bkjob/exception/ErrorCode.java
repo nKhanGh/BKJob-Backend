@@ -12,9 +12,10 @@ import org.springframework.http.HttpStatusCode;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public enum ErrorCode {
     UNCATEGORIZED_EXCEPTION(9999, "Uncategorized error!", HttpStatus.INTERNAL_SERVER_ERROR),
-    INVALID_KEY(9998, "Invalid message key!", HttpStatus.BAD_REQUEST),
     USER_NOT_FOUND(400, "User not found", HttpStatus.BAD_REQUEST),
     PASSWORD_INCORRECT(400, "Password incorrect", HttpStatus.BAD_REQUEST),
+
+    INVALID_KEY(9998, "Invalid message key!", HttpStatus.BAD_REQUEST),
     UNAUTHENTICATED(400, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZATION(403, "You do not have permission", HttpStatus.FORBIDDEN),
     CANNOT_SEND_EMAIL(400, "Cannot send email", HttpStatus.BAD_REQUEST),
@@ -24,6 +25,12 @@ public enum ErrorCode {
             , HttpStatus.BAD_REQUEST),
     TOO_MANY_ATTEMPTS(400, "There are too many attemps on this verification code!", HttpStatus.BAD_REQUEST),
     VERIFY_CODE_INVALID(1026, "Verify code must be 6 character!", HttpStatus.BAD_REQUEST),
+
+    JOB_NOT_FOUND(400, "Job not found", HttpStatus.BAD_REQUEST),
+    INDUSTRY_NOT_FOUND(400, "Industry not found", HttpStatus.BAD_REQUEST),
+    RECRUITER_NOT_FOUND(400, "Recruiter not found", HttpStatus.BAD_REQUEST),
+    JOB_SEEKER_NOT_FOUND(400, "Job seeker not found", HttpStatus.BAD_REQUEST),
+    APPLICATION_NOT_FOUND(400, "Application not found", HttpStatus.BAD_REQUEST),
     ;
 
     int code;

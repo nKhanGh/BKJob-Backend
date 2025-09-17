@@ -23,7 +23,7 @@ public class Recruiter extends BaseEntity {
     @JoinColumn(name = "user_id")
     private User user;
 
-    private String name;
+    private String name; // Tên công ty
     private String address;
     private String description;
 
