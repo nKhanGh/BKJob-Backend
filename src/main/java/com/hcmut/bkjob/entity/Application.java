@@ -22,7 +22,10 @@ public class Application extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private ApplicationStatus status; // pending, accepted, rejected
+
     private Double salaryExpect;
+
+    private String cv; // link CV ứng viên dùng để nộp, có thể khác với cv trong JobSeeker
 
     @ManyToOne
     @JoinColumn(name = "job_seeker_id")
