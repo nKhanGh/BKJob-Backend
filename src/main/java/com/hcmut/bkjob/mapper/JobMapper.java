@@ -5,10 +5,16 @@ import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.Industry;
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.Recruiter;
+import com.hcmut.bkjob.repository.ApplicationRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class JobMapper {
+    private final IndustryMapper industryMapper;
+    private final UserMapper userMapper;
+    private final ApplicationRepository applicationRepository;
 
     public JobResponse toResponse(Job job) {
         return JobResponse.builder()
@@ -26,12 +32,10 @@ public class JobMapper {
                 .skillRequired(job.getSkillRequired())
                 .status(job.getStatus())
                 .applicationDeadline(job.getApplicationDeadline())
-                .viewCount(job.getViewCount())
-                .applicationCount(job.getApplicationCount())
-                .recruiterId(job.getRecruiter() != null ? job.getRecruiter().getUserId() : null)
-                .recruiterName(job.getRecruiter() != null ? job.getRecruiter().getName() : null)
-                .industryId(job.getIndustry() != null ? job.getIndustry().getId() : null)
-                .industryName(job.getIndustry() != null ? job.getIndustry().getName() : null)
+//                .viewCount(job.getViewCount())
+                .applicationCount(applicationRepository.countAllByJobId(job.getId()))
+                .userResponse(userMapper.toResponse(job.getRecruiter().getUser()))
+                .industryResponse(industryMapper.toResponse(job.getIndustry()))
                 .build();
     }
 
@@ -50,8 +54,8 @@ public class JobMapper {
                 .skillRequired(request.getSkillRequired())
                 .status(request.getStatus())
                 .applicationDeadline(request.getApplicationDeadline())
-                .viewCount(0)
-                .applicationCount(0)
+//                .viewCount(0)
+//                .applicationCount(0)
                 .recruiter(recruiter)
                 .industry(industry)
                 .build();

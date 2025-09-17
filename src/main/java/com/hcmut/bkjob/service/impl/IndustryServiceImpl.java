@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -32,6 +33,7 @@ public class IndustryServiceImpl implements IndustryService {
     @Override
     public IndustryResponse createIndustry(IndustryRequest request) {
         Industry industry = industryMapper.toEntity(request);
+        industry.setActive(true);
         return industryMapper.toResponse(industryRepository.save(industry));
     }
 
@@ -43,7 +45,7 @@ public class IndustryServiceImpl implements IndustryService {
         industry.setName(request.getName());
         industry.setDescription(request.getDescription());
         industry.setIconUrl(request.getIconUrl());
-        industry.setActive(request.isActive());
+        industry.setActive(true);
 
         return industryMapper.toResponse(industryRepository.save(industry));
     }

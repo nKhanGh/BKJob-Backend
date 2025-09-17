@@ -7,5 +7,5 @@ public class IndustryRequest {
     private String name;
     private String description;
     private String iconUrl;
-    private boolean isActive;
+    private boolean isActive; //Mặc định là true
 }

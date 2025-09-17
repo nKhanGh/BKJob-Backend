@@ -10,6 +10,7 @@ public class ApplicationRequest {
     private String coverLetter;
     private ApplicationStatus status;
     private Double salaryExpect;
+    private String cv;
     private UUID jobSeekerId;
     private UUID jobId;
 }

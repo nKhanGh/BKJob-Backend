@@ -5,10 +5,14 @@ import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.entity.Application;
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class ApplicationMapper {
+    private final JobMapper jobMapper;
+    private final UserMapper userMapper;
 
     public ApplicationResponse toResponse(Application application) {
         return ApplicationResponse.builder()
@@ -16,10 +20,8 @@ public class ApplicationMapper {
                 .coverLetter(application.getCoverLetter())
                 .status(application.getStatus())
                 .salaryExpect(application.getSalaryExpect())
-                .jobSeekerId(application.getJobSeeker() != null ? application.getJobSeeker().getUser().getId() : null)
-                .jobSeekerName(application.getJobSeeker() != null ? application.getJobSeeker().getFullName() : null)
-                .jobId(application.getJob() != null ? application.getJob().getId() : null)
-                .jobTitle(application.getJob() != null ? application.getJob().getTitle() : null)
+                .userResponse(userMapper.toResponse(application.getJobSeeker().getUser()))
+                .jobResponse(jobMapper.toResponse(application.getJob()))
                 .createdAt(application.getCreatedAt())
                 .updatedAt(application.getUpdatedAt())
                 .build();
