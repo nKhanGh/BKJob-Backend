@@ -16,6 +16,7 @@ public enum ErrorCode {
     USER_NOT_FOUND(400, "User not found", HttpStatus.BAD_REQUEST),
     PASSWORD_INCORRECT(400, "Password incorrect", HttpStatus.BAD_REQUEST),
     UNAUTHENTICATED(400, "Unauthenticated", HttpStatus.UNAUTHORIZED),
+    UNAUTHORIZATION(403, "You do not have permission", HttpStatus.FORBIDDEN),
     CANNOT_SEND_EMAIL(400, "Cannot send email", HttpStatus.BAD_REQUEST),
     EMAIL_EXISTED(400, "Email already existed", HttpStatus.BAD_REQUEST),
     PHONE_NUMBER_EXISTED(400, "Phone number already existed", HttpStatus.BAD_REQUEST),
