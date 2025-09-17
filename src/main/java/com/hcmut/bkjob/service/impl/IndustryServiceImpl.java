@@ -1,0 +1,55 @@
+package com.hcmut.bkjob.service.impl;
+
+import com.hcmut.bkjob.dto.request.IndustryRequest;
+import com.hcmut.bkjob.dto.response.IndustryResponse;
+import com.hcmut.bkjob.entity.Industry;
+import com.hcmut.bkjob.exception.AppException;
+import com.hcmut.bkjob.exception.ErrorCode;
+import com.hcmut.bkjob.mapper.IndustryMapper;
+import com.hcmut.bkjob.repository.IndustryRepository;
+import com.hcmut.bkjob.service.IndustryService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class IndustryServiceImpl implements IndustryService {
+
+    private final IndustryRepository industryRepository;
+    private final IndustryMapper industryMapper;
+
+    @Override
+    public List<IndustryResponse> getAllIndustries() {
+        return industryRepository.findAll()
+                .stream()
+                .map(industryMapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    public IndustryResponse createIndustry(IndustryRequest request) {
+        Industry industry = industryMapper.toEntity(request);
+        return industryMapper.toResponse(industryRepository.save(industry));
+    }
+
+    @Override
+    public IndustryResponse updateIndustry(UUID id, IndustryRequest request) {
+        Industry industry = industryRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.INDUSTRY_NOT_FOUND));
+
+        industry.setName(request.getName());
+        industry.setDescription(request.getDescription());
+        industry.setIconUrl(request.getIconUrl());
+        industry.setActive(request.isActive());
+
+        return industryMapper.toResponse(industryRepository.save(industry));
+    }
+
+    @Override
+    public void deleteIndustry(UUID id) {
+        industryRepository.deleteById(id);
+    }
+}
