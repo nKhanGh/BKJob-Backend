@@ -23,7 +23,8 @@ import org.springframework.security.web.SecurityFilterChain;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SecurityConfig {
 
-    final CustomJwtDecoder jwtDecoder;
+    CustomJwtDecoder jwtDecoder;
+    CustomAccessDeniedHandler customAccessDeniedHandler;
 
     private static final String[] WHITE_LIST = {
             "/auth/login", "/auth/logout"
@@ -42,7 +43,10 @@ public class SecurityConfig {
                                 .decoder(jwtDecoder)
                                 .jwtAuthenticationConverter(jwtAuthenticationConverter()))
                         .authenticationEntryPoint(new JwtAuthenticationEntryPoint())
-                );
+                )
+                .exceptionHandling(exceptionHandlingCustomize ->
+                        exceptionHandlingCustomize.accessDeniedHandler(customAccessDeniedHandler))
+        ;
 
         return http.build();
     }
