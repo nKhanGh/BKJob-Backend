@@ -15,11 +15,21 @@ public enum ErrorCode {
     USER_NOT_FOUND(400, "User not found", HttpStatus.BAD_REQUEST),
     PASSWORD_INCORRECT(400, "Password incorrect", HttpStatus.BAD_REQUEST),
 
+    INVALID_KEY(9998, "Invalid message key!", HttpStatus.BAD_REQUEST),
+    UNAUTHENTICATED(400, "Unauthenticated", HttpStatus.UNAUTHORIZED),
+    UNAUTHORIZATION(403, "You do not have permission", HttpStatus.FORBIDDEN),
+    CANNOT_SEND_EMAIL(400, "Cannot send email", HttpStatus.BAD_REQUEST),
+    EMAIL_EXISTED(400, "Email already existed", HttpStatus.BAD_REQUEST),
+    PHONE_NUMBER_EXISTED(400, "Phone number already existed", HttpStatus.BAD_REQUEST),
+    VERIFY_CODE_NOT_TRUE(400, "Verification code is expired or incorrect, please try again."
+            , HttpStatus.BAD_REQUEST),
+    TOO_MANY_ATTEMPTS(400, "There are too many attemps on this verification code!", HttpStatus.BAD_REQUEST),
+    VERIFY_CODE_INVALID(1026, "Verify code must be 6 character!", HttpStatus.BAD_REQUEST),
+
     JOB_NOT_FOUND(400, "Job not found", HttpStatus.BAD_REQUEST),
     INDUSTRY_NOT_FOUND(400, "Industry not found", HttpStatus.BAD_REQUEST),
     RECRUITER_NOT_FOUND(400, "Recruiter not found", HttpStatus.BAD_REQUEST),
     ;
-
 
     int code;
     String message;
