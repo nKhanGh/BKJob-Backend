@@ -8,5 +8,5 @@ import java.util.UUID;
 
 public interface SavedJobService {
     Map<String, Boolean> toggleSavedJob(UUID userId, UUID jobId);
-    List<SavedJobResponse> getSavedJobs(UUID userId);
+    List<SavedJobResponse> getSavedJobsByUser(UUID userId);
 }

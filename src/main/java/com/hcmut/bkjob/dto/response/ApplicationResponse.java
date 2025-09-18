@@ -13,11 +13,10 @@ public class ApplicationResponse {
     private UUID id;
     private String coverLetter;
     private ApplicationStatus status;
-    private Double salaryExpect;
+    private String cv;
+    private UserResponse jobSeeker;
 
-    private UserResponse userResponse;
-
-    private JobResponse jobResponse;
+    private JobResponse job;
 
     private Instant createdAt;
     private Instant updatedAt;

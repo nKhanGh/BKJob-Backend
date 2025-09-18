@@ -1,9 +1,10 @@
 package com.hcmut.bkjob.controller;
 
+import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.response.SavedJobResponse;
 import com.hcmut.bkjob.service.SavedJobService;
+import com.hcmut.bkjob.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,17 +16,22 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SavedJobController {
     private final SavedJobService savedJobService;
+    private final UserService userService;
 
     @PostMapping("/{jobId}/toggle")
-    public ResponseEntity<Map<String, Boolean>> toggleSavedJob(
+    public ApiResponse<Map<String, Boolean>> toggleSavedJob(
             @PathVariable UUID jobId,
             @RequestParam UUID userId) {
-        return ResponseEntity.ok(savedJobService.toggleSavedJob(userId, jobId));
+        return ApiResponse.<Map<String, Boolean>>builder()
+                .result(savedJobService.toggleSavedJob(userId, jobId))
+                .build();
     }
 
     @GetMapping
-    public ResponseEntity<List<SavedJobResponse>> getSavedJobs(
-            @RequestParam UUID userId) {
-        return ResponseEntity.ok(savedJobService.getSavedJobs(userId));
+    public ApiResponse<List<SavedJobResponse>> getSavedJobsByUser() {
+        UUID userId = userService.getMyInfo().getId();
+        return ApiResponse.<List<SavedJobResponse>>builder()
+                .result(savedJobService.getSavedJobsByUser(userId))
+                .build();
     }
 }
