@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.controller;
 
+import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.response.SavedJobResponse;
 import com.hcmut.bkjob.service.SavedJobService;
 import lombok.RequiredArgsConstructor;
@@ -17,15 +18,19 @@ public class SavedJobController {
     private final SavedJobService savedJobService;
 
     @PostMapping("/{jobId}/toggle")
-    public ResponseEntity<Map<String, Boolean>> toggleSavedJob(
+    public ApiResponse<Map<String, Boolean>> toggleSavedJob(
             @PathVariable UUID jobId,
             @RequestParam UUID userId) {
-        return ResponseEntity.ok(savedJobService.toggleSavedJob(userId, jobId));
+        return ApiResponse.<Map<String, Boolean>>builder()
+                .result(savedJobService.toggleSavedJob(userId, jobId))
+                .build();
     }
 
     @GetMapping
-    public ResponseEntity<List<SavedJobResponse>> getSavedJobs(
+    public ApiResponse<List<SavedJobResponse>> getSavedJobsByUser(
             @RequestParam UUID userId) {
-        return ResponseEntity.ok(savedJobService.getSavedJobs(userId));
+        return ApiResponse.<List<SavedJobResponse>>builder()
+                .result(savedJobService.getSavedJobsByUser(userId))
+                .build();
     }
 }

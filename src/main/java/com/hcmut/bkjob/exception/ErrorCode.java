@@ -31,6 +31,7 @@ public enum ErrorCode {
     RECRUITER_NOT_FOUND(400, "Recruiter not found", HttpStatus.BAD_REQUEST),
     JOB_SEEKER_NOT_FOUND(400, "Job seeker not found", HttpStatus.BAD_REQUEST),
     APPLICATION_NOT_FOUND(400, "Application not found", HttpStatus.BAD_REQUEST),
+    FILE_NOT_FOUND(400, "File not found", HttpStatus.BAD_REQUEST),
     ;
 
     int code;

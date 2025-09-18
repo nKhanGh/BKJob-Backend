@@ -55,7 +55,7 @@ public class SavedJobServiceImpl implements SavedJobService {
     }
 
     @Override
-    public List<SavedJobResponse> getSavedJobs(UUID userId) {
+    public List<SavedJobResponse> getSavedJobsByUser(UUID userId) {
         return savedJobRepository.findByJobSeeker_User_Id(userId).stream()
                 .map(savedJobMapper::toResponse)
                 .toList();

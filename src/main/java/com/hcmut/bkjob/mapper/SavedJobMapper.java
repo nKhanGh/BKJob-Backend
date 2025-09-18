@@ -15,7 +15,7 @@ public class SavedJobMapper {
         if (savedJob == null) return null;
         return SavedJobResponse.builder()
                 .id(savedJob.getId())
-                .user(userMapper.toResponse(savedJob.getJobSeeker().getUser()))
+                .jobSeeker(userMapper.toResponse(savedJob.getJobSeeker().getUser()))
                 .job(jobMapper.toResponse(savedJob.getJob()))
                 .build();
     }

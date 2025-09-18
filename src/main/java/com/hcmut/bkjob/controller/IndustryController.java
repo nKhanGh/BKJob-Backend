@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.controller;
 
+import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.request.IndustryRequest;
 import com.hcmut.bkjob.dto.response.IndustryResponse;
 import com.hcmut.bkjob.service.IndustryService;
@@ -18,25 +19,30 @@ public class IndustryController {
     private final IndustryService industryService;
 
     @GetMapping
-    public ResponseEntity<List<IndustryResponse>> getAllIndustries() {
-        return ResponseEntity.ok(industryService.getAllIndustries());
+    public ApiResponse<List<IndustryResponse>> getAllIndustries() {
+        return ApiResponse.<List<IndustryResponse>>builder()
+                .result(industryService.getAllIndustries())
+                .build();
     }
 
     @PostMapping
-    public ResponseEntity<IndustryResponse> createIndustry(@RequestBody IndustryRequest request) {
-        return ResponseEntity.ok(industryService.createIndustry(request));
+    public ApiResponse<IndustryResponse> createIndustry(@RequestBody IndustryRequest request) {
+        return ApiResponse.<IndustryResponse>builder()
+                .result(industryService.createIndustry(request))
+                .build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<IndustryResponse> updateIndustry(
+    public ApiResponse<IndustryResponse> updateIndustry(
             @PathVariable UUID id,
             @RequestBody IndustryRequest request) {
-        return ResponseEntity.ok(industryService.updateIndustry(id, request));
+        return ApiResponse.<IndustryResponse>builder()
+                .result(industryService.updateIndustry(id, request))
+                .build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteIndustry(@PathVariable UUID id) {
+    public void deleteIndustry(@PathVariable UUID id) {
         industryService.deleteIndustry(id);
-        return ResponseEntity.ok().build();
     }
 }
