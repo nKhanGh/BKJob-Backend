@@ -4,6 +4,7 @@ import com.hcmut.bkjob.dto.request.RegisterRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.UserStatus;
+import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.UserMapper;
@@ -12,6 +13,7 @@ import com.hcmut.bkjob.service.UserService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -43,14 +45,21 @@ public class UserServiceImpl implements UserService {
             String encodePassword = passwordEncoder.encode(request.getPassword());
             newUser.setPassword(encodePassword);
             newUser.setAvatarUrl("https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg");
-            newUser.setStatus(UserStatus.PENDING);
             userResponse = userMapper.toResponse(userRepository.save(newUser));
         }
         return userResponse;
     }
 
     @Override
-    public Optional<User> findbyEmail(String email) {
+    public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
+    }
+
+    @Override
+    public UserResponse getMyInfo() {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        return userMapper.toResponse(user);
     }
 }

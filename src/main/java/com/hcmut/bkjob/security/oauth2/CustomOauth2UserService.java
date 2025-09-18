@@ -26,7 +26,7 @@ public class CustomOauth2UserService extends DefaultOAuth2UserService {
             String email = oauth2User.getAttribute("email");
             if(email == null)
                 throw new AppException(ErrorCode.EMAIL_INVALID);
-            var user = userService.findbyEmail(email);
+            var user = userService.findByEmail(email);
             if(user.isEmpty()){
                 userService.createUser(
                         RegisterRequest.builder()

@@ -34,7 +34,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public AuthenticationResponse login(AuthenticationRequest request) throws JOSEException {
-        User user = userService.findbyEmail(request.getEmail())
+        User user = userService.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         if(user.getStatus() != UserStatus.ACTIVE)
             throw new AppException(ErrorCode.UNAUTHENTICATED);
@@ -85,7 +85,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         String token = request.getRefreshToken();
         SignedJWT signedJwt = jwtService.verifyToken(token, true);
         String email = signedJwt.getJWTClaimsSet().getSubject();
-        User user = userService.findbyEmail(email)
+        User user = userService.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         String accessToken = jwtService.generateToken(user, true);
         return RefreshTokenResponse.builder()
