@@ -2,15 +2,13 @@ package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
-import com.hcmut.bkjob.entity.Application;
 import com.hcmut.bkjob.enums.ApplicationStatus;
 import com.hcmut.bkjob.service.ApplicationService;
+import com.hcmut.bkjob.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,16 +17,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ApplicationController {
     private final ApplicationService applicationService;
+    private final UserService userService;
 
     @PostMapping("/jobs/{jobId}")
     public ApiResponse<ApplicationResponse> applyJob(
             @PathVariable UUID jobId,
             @RequestParam("coverLetter") String coverLetter,
-            @RequestPart("cv") MultipartFile cvFile,
-            Principal principal
+            @RequestPart("cv") MultipartFile cvFile
     ) {
-        // Lấy jobSeekerId từ token (hoặc service)
-        UUID jobSeekerId = UUID.fromString(principal.getName());
+        // Lấy jobSeekerId từ service
+        UUID jobSeekerId = userService.getMyInfo().getId();
 
         return ApiResponse.<ApplicationResponse>builder()
                 .result(applicationService.applyJob(jobId, jobSeekerId, coverLetter, cvFile))
@@ -65,9 +63,9 @@ public class ApplicationController {
                 .build();
     }
 
-    @GetMapping("/job-seeker/{jobSeekerId}")
-    public ApiResponse<List<ApplicationResponse>> getApplicationsByJobSeeker(
-            @PathVariable UUID jobSeekerId) {
+    @GetMapping("/job-seeker")
+    public ApiResponse<List<ApplicationResponse>> getApplicationsByJobSeeker() {
+        UUID jobSeekerId = userService.getMyInfo().getId();
         return ApiResponse.<List<ApplicationResponse>>builder()
                 .result(applicationService.getAllByJobSeeker(jobSeekerId))
                 .build();

@@ -4,7 +4,6 @@ import com.hcmut.bkjob.dto.request.RegisterRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.UserStatus;
-import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.UserMapper;
@@ -40,6 +39,7 @@ public class UserServiceImpl implements UserService {
                     String encodePassword = passwordEncoder.encode(request.getPassword());
                     user.get().setPassword(encodePassword);
                 }
+                user.get().setPhoneNumber(request.getPhoneNumber());
                 userResponse = userMapper.toResponse(userRepository.save(user.get()));
             }
         }
