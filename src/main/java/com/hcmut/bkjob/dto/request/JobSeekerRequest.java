@@ -1,0 +1,26 @@
+package com.hcmut.bkjob.dto.request;
+
+import com.hcmut.bkjob.enums.JobSeekerStatus;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class JobSeekerRequest {
+    private UUID userId;
+    private String fullName;
+    private String gender;
+    private String bio;
+    private LocalDate dob;
+    private String experience;
+    private JobSeekerStatus jobStatus;
+    private String skill;
+    private String language;
+}
