@@ -11,6 +11,6 @@ import java.util.UUID;
 @Builder
 public class SavedJobResponse {
     private UUID id;
-    private UserResponse user;   // thông tin job seeker (user)
+    private UserResponse jobSeeker;   // thông tin job seeker (user)
     private JobResponse job;     // thông tin job
 }
