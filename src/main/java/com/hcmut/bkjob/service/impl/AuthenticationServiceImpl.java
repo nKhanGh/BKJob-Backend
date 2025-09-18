@@ -26,17 +26,15 @@ import java.util.concurrent.TimeUnit;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Slf4j
 public class AuthenticationServiceImpl implements AuthenticationService {
-    UserRepository userRepository;
     UserService userService;
     PasswordEncoder passwordEncoder;
     RedisService redisService;
-    KafkaService kafkaService;
     EmailService emailService;
     JwtService jwtService;
 
     @Override
     public AuthenticationResponse login(AuthenticationRequest request) throws JOSEException {
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userService.findbyEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         if(user.getStatus() != UserStatus.ACTIVE)
             throw new AppException(ErrorCode.UNAUTHENTICATED);
@@ -86,8 +84,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     public RefreshTokenResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException {
         String token = request.getRefreshToken();
         SignedJWT signedJwt = jwtService.verifyToken(token, true);
-        String userId = signedJwt.getJWTClaimsSet().getSubject();
-        User user = userRepository.findById(UUID.fromString(userId))
+        String email = signedJwt.getJWTClaimsSet().getSubject();
+        User user = userService.findbyEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         String accessToken = jwtService.generateToken(user, true);
         return RefreshTokenResponse.builder()
