@@ -48,7 +48,7 @@ public class JwtServiceImpl implements JwtService {
         JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
                 .jwtID(UUID.randomUUID().toString())
                 .issuer("bkjob.com")
-                .subject(user.getId().toString())
+                .subject(user.getEmail())
                 .issueTime(new Date())
                 .expirationTime(Date.from(
                         Instant.now().plus(isAccess ? accessDuration : refreshableDuration, ChronoUnit.SECONDS)

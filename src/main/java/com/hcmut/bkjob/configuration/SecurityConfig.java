@@ -1,5 +1,7 @@
 package com.hcmut.bkjob.configuration;
 
+import com.hcmut.bkjob.security.oauth2.CustomOauth2UserService;
+import com.hcmut.bkjob.security.oauth2.OAuth2LoginSuccessHandler;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -25,6 +27,8 @@ public class SecurityConfig {
 
     CustomJwtDecoder jwtDecoder;
     CustomAccessDeniedHandler customAccessDeniedHandler;
+    OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+    CustomOauth2UserService customOauth2UserService;
 
     private static final String[] WHITE_LIST = {
             "/auth/login", "/auth/logout", "/auth/register", "/auth/verify-email",
@@ -45,6 +49,13 @@ public class SecurityConfig {
                                 .jwtAuthenticationConverter(jwtAuthenticationConverter()))
                         .authenticationEntryPoint(new JwtAuthenticationEntryPoint())
                 )
+                .oauth2Login(oauth2 -> oauth2
+                        .userInfoEndpoint(userInfo -> userInfo.userService(customOauth2UserService))
+                        .successHandler(oAuth2LoginSuccessHandler)
+                        .failureHandler((request, response, exception) -> {
+                            response.sendRedirect("http://localhost:5173/auth/error?error=" + exception.getMessage());
+                        })
+                )
                 .exceptionHandling(exceptionHandlingCustomize ->
                         exceptionHandlingCustomize.accessDeniedHandler(customAccessDeniedHandler))
         ;
@@ -62,9 +73,5 @@ public class SecurityConfig {
         return jwtAuthenticationConverter;
     }
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(10);
-    }
 }
 

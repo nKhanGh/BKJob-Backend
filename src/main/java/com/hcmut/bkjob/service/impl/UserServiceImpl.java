@@ -15,6 +15,8 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -45,5 +47,10 @@ public class UserServiceImpl implements UserService {
             userResponse = userMapper.toResponse(userRepository.save(newUser));
         }
         return userResponse;
+    }
+
+    @Override
+    public Optional<User> findbyEmail(String email) {
+        return userRepository.findByEmail(email);
     }
 }

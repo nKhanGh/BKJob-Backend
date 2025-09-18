@@ -21,6 +21,7 @@ public enum ErrorCode {
     UNAUTHORIZATION(403, "You do not have permission", HttpStatus.FORBIDDEN),
     CANNOT_SEND_EMAIL(400, "Cannot send email", HttpStatus.BAD_REQUEST),
     EMAIL_EXISTED(400, "Email already existed", HttpStatus.BAD_REQUEST),
+    EMAIL_INVALID(400, "Invalid email address", HttpStatus.BAD_REQUEST),
     PHONE_NUMBER_EXISTED(400, "Phone number already existed", HttpStatus.BAD_REQUEST),
     VERIFY_CODE_NOT_TRUE(400, "Verification code is expired or incorrect, please try again."
             , HttpStatus.BAD_REQUEST),
