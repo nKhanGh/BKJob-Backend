@@ -35,15 +35,22 @@ public class UserServiceImpl implements UserService {
                 throw new AppException(ErrorCode.USER_EXISTED);
             }
             else if(user.get().getStatus() == UserStatus.PENDING){
-                String encodePassword = passwordEncoder.encode(request.getPassword());
-                user.get().setPassword(encodePassword);
+                String password = request.getPassword();
+                if(password != null) {
+                    String encodePassword = passwordEncoder.encode(request.getPassword());
+                    user.get().setPassword(encodePassword);
+                }
                 userResponse = userMapper.toResponse(userRepository.save(user.get()));
             }
         }
         else {
             User newUser = userMapper.toUser(request);
-            String encodePassword = passwordEncoder.encode(request.getPassword());
-            newUser.setPassword(encodePassword);
+            String password = request.getPassword();
+            if (password != null){
+                String encodePassword = passwordEncoder.encode(password);
+                newUser.setPassword(encodePassword);
+            }
+            newUser.setStatus(UserStatus.PENDING);
             newUser.setAvatarUrl("https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg");
             userResponse = userMapper.toResponse(userRepository.save(newUser));
         }
