@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatusCode;
 public enum ErrorCode {
     UNCATEGORIZED_EXCEPTION(9999, "Uncategorized error!", HttpStatus.INTERNAL_SERVER_ERROR),
     USER_NOT_FOUND(400, "User not found", HttpStatus.BAD_REQUEST),
+    USER_EXISTED(400, "User already existed", HttpStatus.CONFLICT),
     PASSWORD_INCORRECT(400, "Password incorrect", HttpStatus.BAD_REQUEST),
 
     INVALID_KEY(9998, "Invalid message key!", HttpStatus.BAD_REQUEST),
