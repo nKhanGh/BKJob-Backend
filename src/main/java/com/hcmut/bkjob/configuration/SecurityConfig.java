@@ -27,7 +27,8 @@ public class SecurityConfig {
     CustomAccessDeniedHandler customAccessDeniedHandler;
 
     private static final String[] WHITE_LIST = {
-            "/auth/login", "/auth/logout"
+            "/auth/login", "/auth/logout", "/auth/register", "/auth/verify-email",
+            "/auth/introspect"
     };
 
     @Bean

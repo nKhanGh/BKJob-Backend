@@ -1,0 +1,9 @@
+package com.hcmut.bkjob.service;
+
+import com.hcmut.bkjob.dto.request.RegisterRequest;
+import com.hcmut.bkjob.dto.response.UserResponse;
+import com.hcmut.bkjob.entity.User;
+
+public interface UserService {
+    UserResponse createUser(RegisterRequest request);
+}
