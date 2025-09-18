@@ -1,0 +1,72 @@
+package com.hcmut.bkjob.service.impl;
+
+import com.hcmut.bkjob.dto.request.RegisterRequest;
+import com.hcmut.bkjob.dto.response.UserResponse;
+import com.hcmut.bkjob.entity.User;
+import com.hcmut.bkjob.enums.UserStatus;
+import com.hcmut.bkjob.enums.UserType;
+import com.hcmut.bkjob.exception.AppException;
+import com.hcmut.bkjob.exception.ErrorCode;
+import com.hcmut.bkjob.mapper.UserMapper;
+import com.hcmut.bkjob.repository.UserRepository;
+import com.hcmut.bkjob.service.UserService;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class UserServiceImpl implements UserService {
+    UserRepository userRepository;
+    UserMapper userMapper;
+    PasswordEncoder passwordEncoder;
+    @Override
+    public UserResponse createUser(RegisterRequest request) {
+        var user = userRepository.findByEmail(request.getEmail());
+        UserResponse userResponse = null;
+        if(user.isPresent()){
+            if(user.get().getStatus() == UserStatus.ACTIVE){
+                throw new AppException(ErrorCode.USER_EXISTED);
+            }
+            else if(user.get().getStatus() == UserStatus.PENDING){
+                String password = request.getPassword();
+                if(password != null) {
+                    String encodePassword = passwordEncoder.encode(request.getPassword());
+                    user.get().setPassword(encodePassword);
+                }
+                userResponse = userMapper.toResponse(userRepository.save(user.get()));
+            }
+        }
+        else {
+            User newUser = userMapper.toUser(request);
+            String password = request.getPassword();
+            if (password != null){
+                String encodePassword = passwordEncoder.encode(password);
+                newUser.setPassword(encodePassword);
+            }
+            newUser.setStatus(UserStatus.PENDING);
+            newUser.setAvatarUrl("https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg");
+            userResponse = userMapper.toResponse(userRepository.save(newUser));
+        }
+        return userResponse;
+    }
+
+    @Override
+    public Optional<User> findByEmail(String email) {
+        return userRepository.findByEmail(email);
+    }
+
+    @Override
+    public UserResponse getMyInfo() {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        return userMapper.toResponse(user);
+    }
+}

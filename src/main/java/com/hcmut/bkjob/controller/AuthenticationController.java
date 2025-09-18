@@ -45,8 +45,8 @@ public class AuthenticationController {
     }
 
     @PostMapping("/register")
-    ApiResponse<RegisterResponse> register(@RequestBody @Valid RegisterRequest request){
-        return ApiResponse.<RegisterResponse>builder()
+    ApiResponse<UserResponse> register(@RequestBody @Valid RegisterRequest request){
+        return ApiResponse.<UserResponse>builder()
                 .result(authenticationService.register(request))
                 .build();
     }
