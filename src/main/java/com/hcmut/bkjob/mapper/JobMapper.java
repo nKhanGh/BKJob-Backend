@@ -34,8 +34,8 @@ public class JobMapper {
                 .applicationDeadline(job.getApplicationDeadline())
 //                .viewCount(job.getViewCount())
                 .applicationCount(applicationRepository.countAllByJobId(job.getId()))
-                .userResponse(userMapper.toResponse(job.getRecruiter().getUser()))
-                .industryResponse(industryMapper.toResponse(job.getIndustry()))
+                .recruiter(userMapper.toResponse(job.getRecruiter().getUser()))
+                .industry(industryMapper.toResponse(job.getIndustry()))
                 .build();
     }
 

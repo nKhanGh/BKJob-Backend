@@ -30,7 +30,7 @@ public class JobResponse {
 //    private Integer viewCount;
     private Integer applicationCount;
 
-    private UserResponse userResponse;
+    private UserResponse recruiter;
 
-    private IndustryResponse industryResponse;
+    private IndustryResponse industry;
 }

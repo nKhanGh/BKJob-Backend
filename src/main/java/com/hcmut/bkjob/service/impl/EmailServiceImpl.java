@@ -59,7 +59,7 @@ public class EmailServiceImpl implements EmailService {
         EmailSendRequest request = EmailSendRequest.builder()
                 .mailRecipient(to)
                 .subject("Verification code")
-                .htmlContent("<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border-radius: 8px; overflow: hidden;\"><div style=\"background-color: #0795DF; color: white; text-align: center; padding: 20px; font-size: 22px; font-weight: bold;\">Verification Code</div><div style=\"background-color: #D6EAF8; padding: 20px; color: #333; font-size: 16px; line-height: 1.5;\"><p>To verify your account, enter this code in BKJob:</p><p style=\"font-size: 24px; font-weight: bold; text-align: center; margin: 20px 0;\">"+code+"</p><p>Verification codes expire after 60 minutes.</p><p>If you didn't request this code, you can ignore this message.</p></div></div>")
+                .htmlContent("<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border-radius: 8px; overflow: hidden;\"><div style=\"background-color: #0795DF; color: white; text-align: center; padding: 20px; font-size: 22px; font-weight: bold;\">Verification Code</div><div style=\"background-color: #D6EAF8; padding: 20px; color: #333; font-size: 16px; line-height: 1.5;\"><p>To verify your account, enter this code in BKJob:</p><p style=\"font-size: 24px; font-weight: bold; text-align: center; margin: 20px 0;\">"+code+"</p><p>Verification codes expire after 60 seconds.</p><p>If you didn't request this code, you can ignore this message.</p></div></div>")
                 .build();
         try{
             sendEmail(request);
