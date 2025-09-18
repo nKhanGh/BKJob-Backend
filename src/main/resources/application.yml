@@ -38,6 +38,27 @@ spring:
       properties:
         spring.json.trusted.packages: "*"
 
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - profile
+              - email
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            client-name: Google
+
+          github:
+            client-id: ${GITHUB_CLIENT_ID}
+            client-secret: ${GITHUB_CLIENT_SECRET}
+            scope:
+              - read:user
+              - user:email
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            client-name: GitHub
 
 jwt:
   signerKey: ${JWT_SIGNER_KEY}
@@ -47,3 +68,6 @@ jwt:
 email:
   apiKey: ${API_KEY_EMAIL}
   mailSender: ${EMAIL_SENDER}
+
+app:
+  frontendUrl: ${APP_FRONTEND_URL}
