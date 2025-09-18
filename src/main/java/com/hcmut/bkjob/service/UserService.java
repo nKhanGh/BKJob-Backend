@@ -8,6 +8,6 @@ import java.util.Optional;
 
 public interface UserService {
     UserResponse createUser(RegisterRequest request);
-    Optional<User> findbyEmail(String email);
-
+    Optional<User> findByEmail(String email);
+    UserResponse getMyInfo();
 }

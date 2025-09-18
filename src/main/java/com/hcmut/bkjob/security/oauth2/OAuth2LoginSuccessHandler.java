@@ -41,7 +41,7 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
                                         Authentication authentication) throws IOException{
         if(authentication.getPrincipal() instanceof OAuth2User oAuth2User) {
             String email = oAuth2User.getAttribute("email");
-            userService.findbyEmail(email).ifPresentOrElse(
+            userService.findByEmail(email).ifPresentOrElse(
                     user -> {
                         try {
                             handleUser(response, user);
