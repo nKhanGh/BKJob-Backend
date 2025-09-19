@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.service.impl;
 
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.entity.Application;
 import com.hcmut.bkjob.entity.Job;
@@ -8,16 +9,19 @@ import com.hcmut.bkjob.enums.ApplicationStatus;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.ApplicationMapper;
+import com.hcmut.bkjob.mapper.PageMapper;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import com.hcmut.bkjob.repository.JobRepository;
 import com.hcmut.bkjob.repository.JobSeekerRepository;
 import com.hcmut.bkjob.service.ApplicationService;
 import com.hcmut.bkjob.service.FileService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -28,6 +32,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final JobRepository jobRepository;
     private final ApplicationMapper applicationMapper;
     private final FileService fileService;
+    private final PageMapper pageMapper;
 
     @Override
     public ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) {
@@ -72,17 +77,20 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     @Override
-    public List<ApplicationResponse> getAllByJob(UUID jobId) {
-        return applicationRepository.findAllByJobId(jobId)
-                .stream()
-                .map(applicationMapper::toResponse)
-                .toList();
+    public PageResponse<ApplicationResponse> getAllByJob(UUID jobId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<ApplicationResponse> applicationPage = applicationRepository.findAllByJobId(jobId, pageable)
+                .map(applicationMapper::toResponse);
+
+        return pageMapper.toPageResponse(applicationPage);
     }
 
-    public List<ApplicationResponse> getAllByJobSeeker(UUID jobSeekerId) {
-        return applicationRepository.findAllByJobSeeker_UserId(jobSeekerId)
-                .stream()
-                .map(applicationMapper::toResponse)
-                .toList();
+    @Override
+    public PageResponse<ApplicationResponse> getAllByJobSeeker(UUID jobSeekerId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<ApplicationResponse> applicationPage = applicationRepository.findAllByJobSeeker_UserId(jobSeekerId, pageable)
+                .map(applicationMapper::toResponse);
+
+        return pageMapper.toPageResponse(applicationPage);
     }
 }
