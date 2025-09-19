@@ -1,14 +1,13 @@
 package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.service.JobService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -19,9 +18,21 @@ public class JobController {
     private final JobService jobService;
 
     @GetMapping
-    public ApiResponse<List<JobResponse>> getAllJobs() {
-        return ApiResponse.<List<JobResponse>>builder()
-                .result(jobService.getAllJobs())
+    public ApiResponse<PageResponse<JobResponse>> getAllJobs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.<PageResponse<JobResponse>>builder()
+                .result(jobService.getAllJobs(page, size))
+                .build();
+    }
+
+    @GetMapping("/industries/{industryId}")
+    public ApiResponse<PageResponse<JobResponse>> getJobByIndustry(
+            @PathVariable UUID industryId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.<PageResponse<JobResponse>>builder()
+                .result(jobService.getJobsByIndustry(industryId, page, size))
                 .build();
     }
 
