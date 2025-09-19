@@ -13,4 +13,5 @@ public interface AuthenticationService {
     RefreshTokenResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException;
     UserResponse register(RegisterRequest request);
     EmailVerifyResponse verifyEmail(EmailVerifyRequest request);
+    void forgotPassword(ForgotPasswordRequest request);
 }

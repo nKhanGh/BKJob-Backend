@@ -104,4 +104,11 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     public EmailVerifyResponse verifyEmail(EmailVerifyRequest request) {
         return emailService.verifyEmail(request);
     }
+
+    @Override
+    public void forgotPassword(ForgotPasswordRequest request) {
+        userService.findByEmail(request.getEmail())
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        emailService.sendChangePasswordEmail(request.getEmail());
+    }
 }
