@@ -1,13 +1,15 @@
 package com.hcmut.bkjob.service;
 
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 
-import java.util.List;
 import java.util.UUID;
 
 public interface JobService {
-    List<JobResponse> getAllJobs();
+    PageResponse<JobResponse> getAllJobs(int page, int size);
+
+    PageResponse<JobResponse> getJobsByIndustry(UUID industryId, int page, int size);
 
     JobResponse getJobById(UUID id);
 
