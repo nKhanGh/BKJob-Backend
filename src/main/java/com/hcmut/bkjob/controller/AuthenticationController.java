@@ -57,4 +57,12 @@ public class AuthenticationController {
                 .result(authenticationService.verifyEmail(request))
                 .build();
     }
+
+    @PostMapping("/forgot-password")
+    ApiResponse<Void> forgotPassword(@RequestBody @Valid ForgotPasswordRequest request){
+        authenticationService.forgotPassword(request);
+        return ApiResponse.<Void>builder()
+                .message("Email to change password has been sent!")
+                .build();
+    }
 }
