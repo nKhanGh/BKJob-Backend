@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.service.impl;
 
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.Industry;
@@ -8,14 +9,17 @@ import com.hcmut.bkjob.entity.Recruiter;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobMapper;
+import com.hcmut.bkjob.mapper.PageMapper;
 import com.hcmut.bkjob.repository.IndustryRepository;
 import com.hcmut.bkjob.repository.JobRepository;
 import com.hcmut.bkjob.repository.RecruiterRepository;
 import com.hcmut.bkjob.service.JobService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -26,13 +30,24 @@ public class JobServiceImpl implements JobService {
     private final RecruiterRepository recruiterRepository;
     private final IndustryRepository industryRepository;
     private final JobMapper jobMapper;
+    private final PageMapper pageMapper;
 
     @Override
-    public List<JobResponse> getAllJobs() {
-        return jobRepository.findAll()
-                .stream()
-                .map(jobMapper::toResponse)
-                .toList();
+    public PageResponse<JobResponse> getAllJobs(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<JobResponse> jobPage = jobRepository.findAll(pageable)
+                .map(jobMapper::toResponse);
+
+        return pageMapper.toPageResponse(jobPage);
+    }
+
+    @Override
+    public PageResponse<JobResponse> getJobsByIndustry(UUID industryId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<JobResponse> jobPage = jobRepository.findByIndustryId(industryId, pageable)
+                .map(jobMapper::toResponse);
+
+        return pageMapper.toPageResponse(jobPage);
     }
 
     @Override

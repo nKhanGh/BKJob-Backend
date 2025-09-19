@@ -1,6 +1,7 @@
 package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.enums.ApplicationStatus;
 import com.hcmut.bkjob.service.ApplicationService;
@@ -9,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -57,17 +57,23 @@ public class ApplicationController {
     }
 
     @GetMapping("/jobs/{jobId}")
-    public ApiResponse<List<ApplicationResponse>> getAllByJob(@PathVariable UUID jobId) {
-        return ApiResponse.<List<ApplicationResponse>>builder()
-                .result(applicationService.getAllByJob(jobId))
+    public ApiResponse<PageResponse<ApplicationResponse>> getAllByJob(
+            @PathVariable UUID jobId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.<PageResponse<ApplicationResponse>>builder()
+                .result(applicationService.getAllByJob(jobId, page, size))
                 .build();
     }
 
     @GetMapping("/job-seeker")
-    public ApiResponse<List<ApplicationResponse>> getApplicationsByJobSeeker() {
+    public ApiResponse<PageResponse<ApplicationResponse>> getApplicationsByJobSeeker(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         UUID jobSeekerId = userService.getMyInfo().getId();
-        return ApiResponse.<List<ApplicationResponse>>builder()
-                .result(applicationService.getAllByJobSeeker(jobSeekerId))
+        return ApiResponse.<PageResponse<ApplicationResponse>>builder()
+                .result(applicationService.getAllByJobSeeker(jobSeekerId, page, size))
                 .build();
     }
+
 }
