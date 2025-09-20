@@ -14,4 +14,6 @@ public interface AuthenticationService {
     UserResponse register(RegisterRequest request);
     EmailVerifyResponse verifyEmail(EmailVerifyRequest request);
     void forgotPassword(ForgotPasswordRequest request);
+    void resetPassword(PasswordResetRequest request);
+
 }

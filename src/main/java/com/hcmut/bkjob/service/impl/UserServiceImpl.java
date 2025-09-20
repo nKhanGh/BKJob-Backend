@@ -79,4 +79,13 @@ public class UserServiceImpl implements UserService {
         userRepository.deleteByStatusAndCreatedAtBefore(UserStatus.PENDING,
                 Instant.now().minus(7, ChronoUnit.DAYS));
     }
+
+    @Override
+    public void resetPassword(String email, String password) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        String encodePassword = passwordEncoder.encode(password);
+        user.setPassword(encodePassword);
+        userRepository.save(user);
+    }
 }

@@ -11,5 +11,5 @@ public interface UserService {
     Optional<User> findByEmail(String email);
     UserResponse getMyInfo();
     void deleteUserPendingScheduler();
-
+    void resetPassword(String email, String password);
 }
