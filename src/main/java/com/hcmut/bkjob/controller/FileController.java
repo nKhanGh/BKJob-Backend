@@ -1,6 +1,7 @@
 package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
+import com.hcmut.bkjob.dto.FileUploadResponse;
 import com.hcmut.bkjob.service.FileService;
 import com.hcmut.bkjob.service.S3Service;
 import lombok.AccessLevel;
@@ -50,11 +51,11 @@ public class FileController {
     }
 
     @PostMapping("/upload")
-    public ApiResponse<Void> uploadFile(
+    public ApiResponse<FileUploadResponse> uploadFile(
             @RequestParam(required = true) MultipartFile file
             ) throws IOException {
-        s3Service.uploadFile(file);
-        return ApiResponse.<Void>builder()
+        return ApiResponse.<FileUploadResponse>builder()
+                .result(s3Service.uploadFile(file))
                 .message("File has been uploaded!")
                 .build();
     }
