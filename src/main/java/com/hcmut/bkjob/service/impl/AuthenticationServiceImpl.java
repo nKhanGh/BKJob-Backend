@@ -107,13 +107,12 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public void forgotPassword(ForgotPasswordRequest request) {
-        String oldToken = redisService.getValue("RESET_PASSWORD:" + request.getEmail());
-        if(oldToken != null){
-            redisService.deleteKey("RESET_PASSWORD:" + oldToken);
-        }
-
         userService.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        String oldToken = redisService.getValue("RESET_PASSWORD:" + request.getEmail());
+        if(oldToken != null) {
+            redisService.deleteKey("RESET_PASSWORD:" + oldToken);
+        }
         emailService.sendChangePasswordEmail(request.getEmail());
     }
 
