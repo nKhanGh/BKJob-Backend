@@ -81,3 +81,4 @@ cloud:
       static: ${AWS_REGION}
     bucket:
       name: ${AWS_BUCKET_NAME}
+    baseUrl: ${AWS_BASE_URL}

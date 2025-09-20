@@ -1,19 +1,28 @@
 package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.request.RecruiterRequest;
+import com.hcmut.bkjob.dto.request.RecruiterUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.Recruiter;
 import com.hcmut.bkjob.entity.User;
+import com.hcmut.bkjob.enums.FolderName;
 import com.hcmut.bkjob.enums.UserStatus;
 import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
+import com.hcmut.bkjob.mapper.RecruiterMapper;
 import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.RecruiterRepository;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.RecruiterService;
+import com.hcmut.bkjob.service.S3Service;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PostAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +31,8 @@ public class RecruiterServiceImpl implements RecruiterService {
     private final RecruiterRepository recruiterRepository;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final S3Service s3Service;
+    private final RecruiterMapper recruiterMapper;
 
     @Override
     public UserResponse create(RecruiterRequest request) {
@@ -42,5 +53,25 @@ public class RecruiterServiceImpl implements RecruiterService {
         User savedUser = userRepository.save(user);
 
         return userMapper.toResponse(savedUser);
+    }
+
+    @Override
+    @PostAuthorize("returnObject.email == authentication.name")
+    public UserResponse update(UUID userId, RecruiterUpdateRequest request, MultipartFile avatar) throws IOException {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        Recruiter recruiter = recruiterRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.RECRUITER_NOT_FOUND));
+        if(avatar != null){
+            String avatarUrl = s3Service.uploadFile(avatar, FolderName.bkjobImage);
+            s3Service.deleteFile(user.getAvatarUrl());
+            user.setAvatarUrl(avatarUrl);
+        }
+        recruiterMapper.updateRecruiter(request, recruiter);
+        recruiter.setUser(user);
+        user.setRecruiter(recruiter);
+        userRepository.save(user);
+        recruiterRepository.save(recruiter);
+        return userMapper.toResponse(user);
     }
 }
