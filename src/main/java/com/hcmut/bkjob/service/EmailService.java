@@ -8,5 +8,6 @@ import com.hcmut.bkjob.dto.response.EmailVerifyResponse;
 public interface EmailService {
     EmailResponse sendEmail(EmailSendRequest request);
     void sendOtpEmail(String email);
+    void sendChangePasswordEmail(String email);
     EmailVerifyResponse verifyEmail(EmailVerifyRequest request);
 }

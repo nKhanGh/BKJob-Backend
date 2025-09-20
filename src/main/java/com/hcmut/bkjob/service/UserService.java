@@ -10,4 +10,6 @@ public interface UserService {
     UserResponse createUser(RegisterRequest request);
     Optional<User> findByEmail(String email);
     UserResponse getMyInfo();
+    void deleteUserPendingScheduler();
+    void resetPassword(String email, String password);
 }
