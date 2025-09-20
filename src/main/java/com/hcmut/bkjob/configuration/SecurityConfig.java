@@ -31,7 +31,9 @@ public class SecurityConfig {
             "/auth/login", "/auth/logout", "/auth/register", "/auth/verify-email",
             "/auth/introspect",
             "/job-seekers",
-            "/recruiters"
+            "/recruiters",
+            "/auth/forgot-password",
+            "/auth/reset-password"
     };
 
     @Bean

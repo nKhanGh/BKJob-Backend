@@ -18,4 +18,9 @@ public class KafkaServiceImpl implements KafkaService {
     public void sendOtpMessage(String email) {
             kafkaTemplate.send("otp-sending", email);
     }
+
+    @Override
+    public void sendChangePasswordEmail(String email) {
+        kafkaTemplate.send("change-password-email", email);
+    }
 }

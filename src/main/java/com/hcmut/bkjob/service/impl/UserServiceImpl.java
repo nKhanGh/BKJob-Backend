@@ -9,6 +9,7 @@ import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.UserService;
+import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -16,6 +17,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 @Service
@@ -68,5 +71,21 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         return userMapper.toResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public void deleteUserPendingScheduler() {
+        userRepository.deleteByStatusAndCreatedAtBefore(UserStatus.PENDING,
+                Instant.now().minus(7, ChronoUnit.DAYS));
+    }
+
+    @Override
+    public void resetPassword(String email, String password) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        String encodePassword = passwordEncoder.encode(password);
+        user.setPassword(encodePassword);
+        userRepository.save(user);
     }
 }
