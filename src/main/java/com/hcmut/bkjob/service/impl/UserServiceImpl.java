@@ -54,7 +54,7 @@ public class UserServiceImpl implements UserService {
                 newUser.setPassword(encodePassword);
             }
             newUser.setStatus(UserStatus.PENDING);
-            newUser.setAvatarUrl("https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg");
+            newUser.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/default_avatar.jpg");
             userResponse = userMapper.toResponse(userRepository.save(newUser));
         }
         return userResponse;

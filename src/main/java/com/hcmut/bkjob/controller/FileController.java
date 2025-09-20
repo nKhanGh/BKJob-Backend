@@ -50,13 +50,13 @@ public class FileController {
                 .body(file);
     }
 
-    @PostMapping("/upload")
-    public ApiResponse<FileUploadResponse> uploadFile(
-            @RequestParam(required = true) MultipartFile file
-            ) throws IOException {
-        return ApiResponse.<FileUploadResponse>builder()
-                .result(s3Service.uploadFile(file))
-                .message("File has been uploaded!")
-                .build();
-    }
+//    @PostMapping("/upload")
+//    public ApiResponse<String> uploadFile(
+//            @RequestParam(required = true) MultipartFile file
+//            ) throws IOException {
+//        return ApiResponse.<String>builder()
+//                .result(s3Service.uploadFile(file))
+//                .message("File has been uploaded!")
+//                .build();
+//    }
 }
