@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.service.impl;
 
+import com.hcmut.bkjob.dto.FileUploadResponse;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.service.S3Service;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
@@ -28,23 +31,41 @@ public class S3ServiceImpl implements S3Service {
     String bucketName;
 
     @Override
-    public void uploadFile(MultipartFile file) throws IOException {
+    public FileUploadResponse uploadFile(MultipartFile file) throws IOException {
         String originalFilename = file.getOriginalFilename();
         if(originalFilename == null){
             throw new AppException(ErrorCode.FILE_NOT_FOUND);
         }
-        String fileName = System.currentTimeMillis() + "_" +
+        String contentType = file.getContentType();
+        if (contentType == null) {
+            contentType = "application/octet-stream";
+        }
+
+        String fileName = "bkjobImage/" +  System.currentTimeMillis() + "_" +
                 originalFilename.replaceAll("[^a-zA-Z0-9._-]", "_");
         s3Client.putObject(PutObjectRequest.builder()
                         .bucket(bucketName)
+                        .acl(ObjectCannedACL.PUBLIC_READ)
                         .key(fileName)
+                        .contentType(contentType)
                 .build(),
                 RequestBody.fromBytes(file.getBytes())
         );
+        return FileUploadResponse.builder()
+                .fileName(fileName)
+                .fileUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/" + fileName)
+                .build();
     }
 
     @Override
-    public byte[] downloadFile(String key) {
-        return new byte[0];
+    public void deleteFile(String fileName) {
+        if(fileName == null || fileName.isEmpty()){
+            throw new AppException(ErrorCode.FILE_NOT_FOUND);
+        }
+        s3Client.deleteObject(DeleteObjectRequest.builder()
+                .key(fileName)
+                .bucket(bucketName)
+                .build()
+        );
     }
 }
