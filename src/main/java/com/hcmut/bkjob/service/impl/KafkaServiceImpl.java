@@ -39,4 +39,14 @@ public class KafkaServiceImpl implements KafkaService {
             throw e;
         }
     }
+
+    @Override
+    public void sendChangePasswordEmail(String email) {
+        kafkaTemplate.send("change-password-email", email);
+    }
+
+    @Override
+    public void sendWellcomeToApplication(String email) {
+        kafkaTemplate.send("welcome-to-application", email);
+    }
 }

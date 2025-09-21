@@ -2,17 +2,23 @@ package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
+import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.service.JobSeekerService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/job-seekers")
 @RequiredArgsConstructor
+@Slf4j
 public class JobSeekerController {
 
     private final JobSeekerService jobSeekerService;
@@ -21,6 +27,18 @@ public class JobSeekerController {
     public ApiResponse<UserResponse> create(@RequestBody JobSeekerRequest request) {
         return ApiResponse.<UserResponse>builder()
                 .result(jobSeekerService.create(request))
+                .build();
+    }
+
+    @PutMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<UserResponse> updateUser(
+            @PathVariable UUID userId,
+            @RequestPart("data") @Valid JobSeekerUpdateRequest request,
+            @RequestPart(value = "cv", required = false) MultipartFile cv,
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar
+            ) throws IOException {
+        return ApiResponse.<UserResponse>builder()
+                .result(jobSeekerService.update(userId, request, cv, avatar))
                 .build();
     }
 }

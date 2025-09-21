@@ -6,4 +6,6 @@ import org.springframework.kafka.support.Acknowledgment;
 
 public interface KafkaService {
     void saveJobToElasticSearch(JobDocument jobDocument, Acknowledgment acknowledgment);
+    void sendChangePasswordEmail(String email);
+    void sendWellcomeToApplication(String email);
 }

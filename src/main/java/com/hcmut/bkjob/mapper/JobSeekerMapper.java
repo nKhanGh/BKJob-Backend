@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.mapper;
 
+import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
 import com.hcmut.bkjob.dto.response.JobSeekerResponse;
 import com.hcmut.bkjob.entity.JobSeeker;
 import lombok.RequiredArgsConstructor;
@@ -23,5 +24,25 @@ public class JobSeekerMapper {
                 .language(jobSeeker.getLanguage())
                 .cv(jobSeeker.getCv())
                 .build();
+    }
+
+    public void updateJobSeeker(JobSeekerUpdateRequest request, JobSeeker jobSeeker) {
+        if (jobSeeker == null || request == null) return;
+        if(request.getFullName() != null)
+            jobSeeker.setFullName(request.getFullName());
+        if(request.getGender() != null)
+            jobSeeker.setGender(request.getGender());
+        if(request.getBio() != null)
+            jobSeeker.setBio(request.getBio());
+        if(request.getDob() != null)
+            jobSeeker.setDob(request.getDob());
+        if(request.getExperience() != null)
+            jobSeeker.setExperience(request.getExperience());
+        if(request.getJobStatus() != null)
+            jobSeeker.setJobStatus(request.getJobStatus());
+        if(request.getSkill() != null)
+            jobSeeker.setSkill(request.getSkill());
+        if(request.getLanguage() != null)
+            jobSeeker.setLanguage(request.getLanguage());
     }
 }
