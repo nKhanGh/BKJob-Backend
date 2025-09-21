@@ -29,14 +29,14 @@ public class UserServiceImpl implements UserService {
     UserMapper userMapper;
     PasswordEncoder passwordEncoder;
     @Override
-    public UserResponse createUser(RegisterRequest request) {
+    public UserResponse createUser(RegisterRequest request, UserStatus status) {
         var user = userRepository.findByEmail(request.getEmail());
         UserResponse userResponse = null;
         if(user.isPresent()){
-            if(user.get().getStatus() == UserStatus.ACTIVE){
+            if(user.get().getStatus() == UserStatus.ACTIVE || user.get().getStatus() == UserStatus.INACTIVE){
                 throw new AppException(ErrorCode.USER_EXISTED);
             }
-            else if(user.get().getStatus() == UserStatus.PENDING){
+            else {
                 String password = request.getPassword();
                 if(password != null) {
                     String encodePassword = passwordEncoder.encode(request.getPassword());
@@ -53,7 +53,7 @@ public class UserServiceImpl implements UserService {
                 String encodePassword = passwordEncoder.encode(password);
                 newUser.setPassword(encodePassword);
             }
-            newUser.setStatus(UserStatus.PENDING);
+            newUser.setStatus(status);
             newUser.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/default_avatar.jpg");
             userResponse = userMapper.toResponse(userRepository.save(newUser));
         }
@@ -86,6 +86,14 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         String encodePassword = passwordEncoder.encode(password);
         user.setPassword(encodePassword);
+        userRepository.save(user);
+    }
+
+    @Override
+    public void setStatus(String email, UserStatus status) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        user.setStatus(status);
         userRepository.save(user);
     }
 }

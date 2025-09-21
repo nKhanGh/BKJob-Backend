@@ -38,6 +38,8 @@ public class RecruiterServiceImpl implements RecruiterService {
     public UserResponse create(RecruiterRequest request) {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if(!user.getStatus().equals(UserStatus.VERIFIED))
+            throw new AppException(ErrorCode.USER_NOT_VERIFIED);
 
         user.setType(UserType.RECRUITER);
         user.setStatus(UserStatus.ACTIVE);

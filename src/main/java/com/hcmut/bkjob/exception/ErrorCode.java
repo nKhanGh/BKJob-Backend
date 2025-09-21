@@ -26,7 +26,8 @@ public enum ErrorCode {
     VERIFY_CODE_NOT_TRUE(400, "Verification code is expired or incorrect, please try again."
             , HttpStatus.BAD_REQUEST),
     TOO_MANY_ATTEMPTS(400, "There are too many attemps on this verification code!", HttpStatus.BAD_REQUEST),
-    VERIFY_CODE_INVALID(1026, "Verify code must be 6 character!", HttpStatus.BAD_REQUEST),
+    VERIFY_CODE_INVALID(400, "Verify code must be 6 character!", HttpStatus.BAD_REQUEST),
+    USER_NOT_VERIFIED(400, "User is not verified!", HttpStatus.BAD_REQUEST),
 
     JOB_NOT_FOUND(400, "Job not found", HttpStatus.BAD_REQUEST),
     INDUSTRY_NOT_FOUND(400, "Industry not found", HttpStatus.BAD_REQUEST),

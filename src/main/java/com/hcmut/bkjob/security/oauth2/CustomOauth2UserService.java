@@ -32,7 +32,7 @@ public class CustomOauth2UserService extends DefaultOAuth2UserService {
                         RegisterRequest.builder()
                                 .email(email)
                                 .build()
-                );
+                , UserStatus.VERIFIED);
             }
             return new CustomOauth2User(oauth2User, email);
         } catch (Exception e) {
