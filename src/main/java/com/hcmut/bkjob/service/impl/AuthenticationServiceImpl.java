@@ -95,25 +95,27 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public UserResponse register(RegisterRequest request) {
-        UserResponse userResponse = userService.createUser(request);
+        UserResponse userResponse = userService.createUser(request, UserStatus.PENDING);
         emailService.sendOtpEmail(request.getEmail());
         return userResponse;
     }
 
     @Override
     public EmailVerifyResponse verifyEmail(EmailVerifyRequest request) {
-        return emailService.verifyEmail(request);
+        EmailVerifyResponse response =  emailService.verifyEmail(request);
+        if(response.isValid())
+            userService.setStatus(request.getEmail(), UserStatus.VERIFIED);
+        return response;
     }
 
     @Override
     public void forgotPassword(ForgotPasswordRequest request) {
-        String oldToken = redisService.getValue("RESET_PASSWORD:" + request.getEmail());
-        if(oldToken != null){
-            redisService.deleteKey("RESET_PASSWORD:" + oldToken);
-        }
-
         userService.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        String oldToken = redisService.getValue("RESET_PASSWORD:" + request.getEmail());
+        if(oldToken != null) {
+            redisService.deleteKey("RESET_PASSWORD:" + oldToken);
+        }
         emailService.sendChangePasswordEmail(request.getEmail());
     }
 
