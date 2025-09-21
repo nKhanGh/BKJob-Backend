@@ -14,10 +14,10 @@ import com.hcmut.bkjob.mapper.RecruiterMapper;
 import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.RecruiterRepository;
 import com.hcmut.bkjob.repository.UserRepository;
-import com.hcmut.bkjob.service.KafkaService;
 import com.hcmut.bkjob.service.RecruiterService;
 import com.hcmut.bkjob.service.S3Service;
 import lombok.RequiredArgsConstructor;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.access.prepost.PostAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,7 +34,7 @@ public class RecruiterServiceImpl implements RecruiterService {
     private final UserMapper userMapper;
     private final S3Service s3Service;
     private final RecruiterMapper recruiterMapper;
-    private final KafkaService kafkaService;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Override
     public UserResponse create(RecruiterRequest request) {
@@ -56,7 +56,9 @@ public class RecruiterServiceImpl implements RecruiterService {
         user.setRecruiter(recruiter);
         User savedUser = userRepository.save(user);
 
-        kafkaService.sendWellcomeToApplication(savedUser.getEmail());
+//        kafkaService.sendWellcomeToApplication(savedUser.getEmail());
+        kafkaTemplate.send("welcome-to-application", savedUser.getEmail());
+
         return userMapper.toResponse(savedUser);
     }
 
