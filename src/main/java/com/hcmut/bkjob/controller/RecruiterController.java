@@ -26,7 +26,7 @@ public class RecruiterController {
                 .build();
     }
 
-    @PostMapping("/{userId}")
+    @PutMapping("/{userId}")
     ApiResponse<UserResponse> update(
             @PathVariable UUID userId,
             @RequestPart(required = false, value = "avatar")MultipartFile avatar,

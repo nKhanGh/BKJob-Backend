@@ -3,7 +3,6 @@ package com.hcmut.bkjob.service.impl;
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
 import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
-import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.FolderName;
@@ -39,6 +38,8 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     public UserResponse create(JobSeekerRequest request) {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if(!user.getStatus().equals(UserStatus.VERIFIED))
+            throw new AppException(ErrorCode.USER_NOT_VERIFIED);
 
         user.setType(UserType.JOB_SEEKER);
         user.setStatus(UserStatus.ACTIVE);

@@ -30,7 +30,7 @@ public class JobSeekerController {
                 .build();
     }
 
-    @PostMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PutMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<UserResponse> updateUser(
             @PathVariable UUID userId,
             @RequestPart("data") @Valid JobSeekerUpdateRequest request,
