@@ -1,8 +1,14 @@
 package com.hcmut.bkjob.service;
 
 import com.hcmut.bkjob.dto.request.RecruiterRequest;
+import com.hcmut.bkjob.dto.request.RecruiterUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.UUID;
 
 public interface RecruiterService {
     UserResponse create(RecruiterRequest request);
+    UserResponse update(UUID userId, RecruiterUpdateRequest request, MultipartFile avatar) throws IOException;
 }
