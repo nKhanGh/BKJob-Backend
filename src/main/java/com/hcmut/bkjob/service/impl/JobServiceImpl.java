@@ -52,12 +52,11 @@ public class JobServiceImpl implements JobService {
         if (keyword != null && !keyword.isBlank()) {
             query = NativeQuery.builder()
                     .withQuery(q -> q
-                        .match(m -> m
-                            .field("title")
+                        .multiMatch(m -> m
+                            .fields("title^2", "companyName")
                             .query(keyword)
                             .fuzziness("AUTO")
                             .minimumShouldMatch("70%")
-                            .boost(2.0f)
                         ))
                     .withPageable(pageable)
                     .build();

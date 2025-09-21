@@ -37,4 +37,9 @@ public class KafkaProducerConfiguration {
     public NewTopic saveJobToElasticSearch() {
         return new NewTopic("save-job-to-elastic-search", 3, (short) 1);
     }
+
+    @Bean
+    public NewTopic sendWelcomeToApplication() {
+        return new NewTopic("welcome-to-application", 3, (short) 1);
+    }
 }
