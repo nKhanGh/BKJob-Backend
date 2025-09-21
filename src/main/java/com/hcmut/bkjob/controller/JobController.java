@@ -21,30 +21,14 @@ public class JobController {
 
     private final JobService jobService;
 
-    @GetMapping("/search")
-    public ApiResponse<PageResponse<JobDocument>> searchJobs(
+    @GetMapping("/search-by-keywords")
+    public ApiResponse<PageResponse<JobResponse>> searchJobs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) Double salaryMin,
-            @RequestParam(required = false) Double salaryMax,
-            @RequestParam(required = false) String location,
-            @RequestParam(required = false) String experience,
-            @RequestParam(required = false) String jobType,
-            @RequestParam(required = false) String industry,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate postedFrom,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate postedTo,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate deadlineFrom,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate deadlineTo
+            @RequestParam(required = false) String keyword
     ) {
-        return ApiResponse.<PageResponse<JobDocument>>builder()
-                .result(jobService.searchJobs(
-                        page, size, keyword,
-                        salaryMin, salaryMax,
-                        location, experience, jobType,
-                        industry, postedFrom, postedTo,
-                        deadlineFrom, deadlineTo
-                ))
+        return ApiResponse.<PageResponse<JobResponse>>builder()
+                .result(jobService.searchJobs(page, size, keyword))
                 .build();
     }
 
@@ -94,5 +78,10 @@ public class JobController {
     @DeleteMapping("/{id}")
     public void deleteJob(@PathVariable UUID id) {
         jobService.deleteJob(id);
+    }
+
+    @PostMapping("/migrate-all-jobs-to-elastic")
+    public void migrateAllJobsToElastic() {
+        jobService.migrateAllJobsToElastic();
     }
 }

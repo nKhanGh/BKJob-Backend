@@ -84,6 +84,7 @@ public class JobMapper {
         return JobDocument.builder()
                 .id(job.getId())
                 .title(job.getTitle())
+                .companyName(job.getRecruiter().getName())
                 .build();
     }
 }

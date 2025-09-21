@@ -49,7 +49,6 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    @KafkaListener(topics = "otp-sending")
     public void sendOtpEmail(String email){
         String code = generate6Digit(email);
         MailRecipient to = MailRecipient.builder()

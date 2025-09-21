@@ -96,7 +96,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override
     public UserResponse register(RegisterRequest request) {
         UserResponse userResponse = userService.createUser(request);
-//        emailService.sendOtpEmail(request.getEmail());
+        emailService.sendOtpEmail(request.getEmail());
         return userResponse;
     }
 
