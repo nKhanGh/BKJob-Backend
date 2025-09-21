@@ -8,6 +8,7 @@ import com.hcmut.bkjob.service.JobService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -63,4 +64,11 @@ public class JobController {
     public void deleteJob(@PathVariable UUID id) {
         jobService.deleteJob(id);
     }
+//
+//    @PostMapping("/create-list")
+//    public ApiResponse<List<JobResponse>> createListJob(@RequestBody List<JobRequest> requests) {
+//        return ApiResponse.<List<JobResponse>>builder()
+//                .result(jobService.createJobs(requests))
+//                .build();
+//    }
 }
