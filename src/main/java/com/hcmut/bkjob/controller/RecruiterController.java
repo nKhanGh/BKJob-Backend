@@ -2,13 +2,15 @@ package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.request.RecruiterRequest;
+import com.hcmut.bkjob.dto.request.RecruiterUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.service.RecruiterService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/recruiters")
@@ -21,6 +23,17 @@ public class RecruiterController {
     public ApiResponse<UserResponse> create(@RequestBody RecruiterRequest request) {
         return ApiResponse.<UserResponse>builder()
                 .result(recruiterService.create(request))
+                .build();
+    }
+
+    @PutMapping("/{userId}")
+    ApiResponse<UserResponse> update(
+            @PathVariable UUID userId,
+            @RequestPart(required = false, value = "avatar")MultipartFile avatar,
+            @RequestPart("data")RecruiterUpdateRequest request
+            ) throws IOException {
+        return ApiResponse.<UserResponse>builder()
+                .result(recruiterService.update(userId, request, avatar))
                 .build();
     }
 }
