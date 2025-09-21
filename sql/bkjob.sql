@@ -1,8 +1,8 @@
--- MySQL dump 10.13  Distrib 8.0.41, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.0.36, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: bkjob
 -- ------------------------------------------------------
--- Server version	8.0.42
+-- Server version	8.0.43
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -29,7 +29,6 @@ CREATE TABLE `applies` (
   `updated_at` datetime(6) DEFAULT NULL,
   `cover_letter` varchar(255) DEFAULT NULL,
   `cv` varchar(255) DEFAULT NULL,
-  `salary_expect` double DEFAULT NULL,
   `status` enum('ACCEPTED','HIRED','INTERVIEWING','PENDING','REJECTED','REVIEWING') DEFAULT NULL,
   `job_id` binary(16) DEFAULT NULL,
   `job_seeker_id` binary(16) DEFAULT NULL,
@@ -47,6 +46,7 @@ CREATE TABLE `applies` (
 
 LOCK TABLES `applies` WRITE;
 /*!40000 ALTER TABLE `applies` DISABLE KEYS */;
+INSERT INTO `applies` VALUES (_binary 'ÜW`ûgN2óÍ≥ΩêN','2025-09-20 07:10:32.738199',NULL,'2025-09-20 07:10:32.738199','T√¥i y√™u coding h√£y nh·∫≠n t√¥i','cb2a43df-2555-41bb-be51-4d14b62e2a9f_anh-conan_5.jpg','PENDING',_binary 'äÆ\—]¶F8å\rS¸Ó°ãn',_binary '\Á\Ó-\Œd<@2••bˇ)â_5');
 /*!40000 ALTER TABLE `applies` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -76,6 +76,7 @@ CREATE TABLE `industries` (
 
 LOCK TABLES `industries` WRITE;
 /*!40000 ALTER TABLE `industries` DISABLE KEYS */;
+INSERT INTO `industries` VALUES (_binary 'B ôQ)T@ õeA\ﬁ\œ\Î;','2025-09-20 07:04:58.457934',NULL,'2025-09-20 07:04:58.457934','IT is perfect',NULL,_binary '','IT');
 /*!40000 ALTER TABLE `industries` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -111,6 +112,7 @@ CREATE TABLE `job_seekers` (
 
 LOCK TABLES `job_seekers` WRITE;
 /*!40000 ALTER TABLE `job_seekers` DISABLE KEYS */;
+INSERT INTO `job_seekers` VALUES (_binary '\Á\Ó-\Œd<@2••bˇ)â_5','2025-09-20 07:04:09.329148',NULL,'2025-09-20 07:04:09.329148','Sinh vi√™n nƒÉm cu·ªëi CNTT, th√≠ch l·∫≠p tr√¨nh backend.',NULL,'2003-09-10','2 nƒÉm th·ª±c t·∫≠p Java backend','Long Dep Trai','MALE','AVAILABLE','English, Vietnamese','Java, Spring Boot, SQL, Docker');
 /*!40000 ALTER TABLE `job_seekers` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -155,6 +157,7 @@ CREATE TABLE `jobs` (
 
 LOCK TABLES `jobs` WRITE;
 /*!40000 ALTER TABLE `jobs` DISABLE KEYS */;
+INSERT INTO `jobs` VALUES (_binary 'äÆ\—]¶F8å\rS¸Ó°ãn','2025-09-20 07:07:56.639282',NULL,'2025-09-20 07:07:56.639282','2025-12-31','L∆∞∆°ng th∆∞·ªüng h·∫•p d·∫´n, c∆° h·ªôi thƒÉng ti·∫øn','Tham gia ph√°t tri·ªÉn h·ªá th·ªëng backend cho n·ªÅn t·∫£ng tuy·ªÉn d·ª•ng','ƒê√£ t·ªët nghi·ªáp','JUNIOR','FULL_TIME','Th√†nh th·∫°o GoLang',2000,1000,'GoLang','ACTIVE','GoLang Software Development','HYBRID',_binary 'B ôQ)T@ õeA\ﬁ\œ\Î;',_binary '¯˝@è\Ë\ÏM—Ç/\Ã\ﬂ*fX'),(_binary 'öcûlä\“L»âo\◊\n1@\Ê','2025-09-20 07:08:28.576810',NULL,'2025-09-20 07:08:28.576810','2025-12-31','L∆∞∆°ng th∆∞·ªüng h·∫•p d·∫´n, c∆° h·ªôi thƒÉng ti·∫øn','Tham gia ph√°t tri·ªÉn h·ªá th·ªëng backend cho n·ªÅn t·∫£ng tuy·ªÉn d·ª•ng','ƒê√£ t·ªët nghi·ªáp','JUNIOR','FULL_TIME','Th√†nh th·∫°o Python',2000,1000,'Python','ACTIVE','Python Intern','HYBRID',_binary 'B ôQ)T@ õeA\ﬁ\œ\Î;',_binary '¯˝@è\Ë\ÏM—Ç/\Ã\ﬂ*fX'),(_binary 'Æ˚nÄl\‰L»≠\»4D\›\ÌN~','2025-09-20 07:08:20.974494',NULL,'2025-09-20 07:08:20.974494','2025-12-31','L∆∞∆°ng th∆∞·ªüng h·∫•p d·∫´n, c∆° h·ªôi thƒÉng ti·∫øn','Tham gia ph√°t tri·ªÉn h·ªá th·ªëng backend cho n·ªÅn t·∫£ng tuy·ªÉn d·ª•ng','ƒê√£ t·ªët nghi·ªáp','JUNIOR','FULL_TIME','Th√†nh th·∫°o Java',2000,1000,'Spring','ACTIVE','Java Intern','HYBRID',_binary 'B ôQ)T@ õeA\ﬁ\œ\Î;',_binary '¯˝@è\Ë\ÏM—Ç/\Ã\ﬂ*fX');
 /*!40000 ALTER TABLE `jobs` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -184,6 +187,7 @@ CREATE TABLE `recruiters` (
 
 LOCK TABLES `recruiters` WRITE;
 /*!40000 ALTER TABLE `recruiters` DISABLE KEYS */;
+INSERT INTO `recruiters` VALUES (_binary '¯˝@è\Ë\ÏM—Ç/\Ã\ﬂ*fX','2025-09-20 07:04:01.880199',NULL,'2025-09-20 07:04:01.880199','HCM City','C√¥ng ty d·ªèm','ABC Company');
 /*!40000 ALTER TABLE `recruiters` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -248,7 +252,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (_binary '\rX6sâVJOæ\\˜*2\Ô(k','2025-09-19 13:36:01.606703',NULL,'2025-09-19 13:36:01.606703','https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg','huukhang855@gmail.com',NULL,NULL,'PENDING',NULL),(_binary '|ê\„)[èEúô38¡î\‹8\‘','2025-09-18 07:25:10.991436',NULL,'2025-09-18 07:25:10.991436','https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg','khangkhang14102005@gmail.com',NULL,NULL,NULL,NULL),(_binary '¯\Œ^±\—LYí´5∫.2?','2025-09-18 09:50:29.725810',NULL,'2025-09-18 09:50:29.725810','https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg','khanghuu849@gmail.com',NULL,NULL,'ACTIVE','JOB_SEEKER');
+INSERT INTO `users` VALUES (_binary '\Á\Ó-\Œd<@2••bˇ)â_5','2025-09-20 07:03:28.157488',NULL,'2025-09-20 07:04:09.333444','https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg','b@gmail.com','$2a$10$YNuMST6Jkp8AY8TfRtk1QOiKu4ndELWfc7KuBCcFqvPmU2ALpBkdS','0123456788','ACTIVE','JOB_SEEKER'),(_binary '¯˝@è\Ë\ÏM—Ç/\Ã\ﬂ*fX','2025-09-20 07:00:48.268950',NULL,'2025-09-20 07:04:01.888402','https://f003.backblazeb2.com/file/tiktokImages14102005/default_avatar.jpg','a@gmail.com','$2a$10$K59RfcTb5rQlM69KN/AmQOlY2XibmyBjo.Bms0FRqL6D9jnfDlJpG','0123456789','ACTIVE','RECRUITER');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -261,4 +265,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-09-20  9:19:04
+-- Dump completed on 2025-09-21  8:54:24

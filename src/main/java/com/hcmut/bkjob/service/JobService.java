@@ -3,26 +3,14 @@ package com.hcmut.bkjob.service;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
-import com.hcmut.bkjob.entity.JobDocument;
 
-import java.time.LocalDate;
 import java.util.UUID;
 
 public interface JobService {
-    PageResponse<JobDocument> searchJobs(
+    PageResponse<JobResponse> searchJobs(
             int page,
             int size,
-            String keyword,
-            Double salaryMin,
-            Double salaryMax,
-            String location,
-            String experience,
-            String jobType,
-            String industry,
-            LocalDate postedFrom,
-            LocalDate postedTo,
-            LocalDate deadlineFrom,
-            LocalDate deadlineTo
+            String keyword
     );
 
     PageResponse<JobResponse> getAllJobs(int page, int size);
@@ -36,4 +24,6 @@ public interface JobService {
     JobResponse updateJob(UUID id, JobRequest request);
 
     void deleteJob(UUID id);
+
+    void migrateAllJobsToElastic();
 }

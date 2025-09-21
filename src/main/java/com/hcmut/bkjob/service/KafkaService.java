@@ -1,8 +1,9 @@
 package com.hcmut.bkjob.service;
 
 
-import org.springframework.kafka.support.SendResult;
+import com.hcmut.bkjob.entity.JobDocument;
+import org.springframework.kafka.support.Acknowledgment;
 
 public interface KafkaService {
-    void sendOtpMessage(String email);
+    void saveJobToElasticSearch(JobDocument jobDocument, Acknowledgment acknowledgment);
 }
