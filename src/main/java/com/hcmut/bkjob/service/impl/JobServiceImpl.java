@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -67,6 +68,10 @@ public class JobServiceImpl implements JobService {
         Job job = jobMapper.toEntity(request, recruiter, industry);
         return jobMapper.toResponse(jobRepository.save(job));
     }
+//    @Override
+//    public List<JobResponse> createJobs(List<JobRequest> requests) {
+//        return requests.stream().map(this::createJob).toList();
+//    }
 
     @Override
     public JobResponse updateJob(UUID id, JobRequest request) {

@@ -45,4 +45,11 @@ public class IndustryController {
     public void deleteIndustry(@PathVariable UUID id) {
         industryService.deleteIndustry(id);
     }
+//
+//    @PostMapping("/create-list")
+//    public ApiResponse<List<IndustryResponse>> createIndustries(@RequestBody List<IndustryRequest> industries) {
+//        return ApiResponse.<List<IndustryResponse>>builder()
+//                .result(industryService.createIndustries(industries))
+//                .build();
+//    }
 }
