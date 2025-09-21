@@ -14,6 +14,7 @@ import com.hcmut.bkjob.mapper.RecruiterMapper;
 import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.RecruiterRepository;
 import com.hcmut.bkjob.repository.UserRepository;
+import com.hcmut.bkjob.service.KafkaService;
 import com.hcmut.bkjob.service.RecruiterService;
 import com.hcmut.bkjob.service.S3Service;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class RecruiterServiceImpl implements RecruiterService {
     private final UserMapper userMapper;
     private final S3Service s3Service;
     private final RecruiterMapper recruiterMapper;
+    private final KafkaService kafkaService;
 
     @Override
     public UserResponse create(RecruiterRequest request) {
@@ -54,6 +56,7 @@ public class RecruiterServiceImpl implements RecruiterService {
         user.setRecruiter(recruiter);
         User savedUser = userRepository.save(user);
 
+        kafkaService.sendWellcomeToApplication(savedUser.getEmail());
         return userMapper.toResponse(savedUser);
     }
 

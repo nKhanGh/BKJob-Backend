@@ -15,6 +15,7 @@ import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.JobSeekerRepository;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.JobSeekerService;
+import com.hcmut.bkjob.service.KafkaService;
 import com.hcmut.bkjob.service.S3Service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PostAuthorize;
@@ -33,6 +34,7 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     private final UserMapper userMapper;
     private final JobSeekerMapper jobSeekerMapper;
     private final S3Service s3Service;
+    private final KafkaService kafkaService;
 
     @Override
     public UserResponse create(JobSeekerRequest request) {
@@ -58,7 +60,7 @@ public class JobSeekerServiceImpl implements JobSeekerService {
         jobSeekerRepository.save(jobSeeker);
         user.setJobSeeker(jobSeeker);
         User savedUser = userRepository.save(user);
-
+        kafkaService.sendWellcomeToApplication(savedUser.getEmail());
         return userMapper.toResponse(savedUser);
     }
 
