@@ -4,6 +4,7 @@ import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.Industry;
 import com.hcmut.bkjob.entity.Job;
+import com.hcmut.bkjob.entity.JobDocument;
 import com.hcmut.bkjob.entity.Recruiter;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import lombok.RequiredArgsConstructor;
@@ -77,5 +78,13 @@ public class JobMapper {
         job.setApplicationDeadline(request.getApplicationDeadline());
         job.setRecruiter(recruiter);
         job.setIndustry(industry);
+    }
+
+    public JobDocument toDocument(Job job) {
+        return JobDocument.builder()
+                .id(job.getId())
+                .title(job.getTitle())
+                .companyName(job.getRecruiter().getName())
+                .build();
     }
 }
