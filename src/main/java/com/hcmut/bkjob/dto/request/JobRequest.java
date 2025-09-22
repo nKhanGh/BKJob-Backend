@@ -27,4 +27,5 @@ public class JobRequest {
 
     private UUID recruiterId;
     private UUID industryId;
+    private UUID addressId;
 }

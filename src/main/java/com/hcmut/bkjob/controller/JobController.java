@@ -1,17 +1,18 @@
 package com.hcmut.bkjob.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
+import com.hcmut.bkjob.dto.request.JobSearchRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
-import com.hcmut.bkjob.entity.JobDocument;
 import com.hcmut.bkjob.service.JobService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
+import java.time.Instant;
 import java.util.UUID;
 
 @RestController
@@ -25,10 +26,11 @@ public class JobController {
     public ApiResponse<PageResponse<JobResponse>> searchJobs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String keyword
-    ) {
+            @ModelAttribute JobSearchRequest request,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant postedAfter
+    ) throws JsonProcessingException {
         return ApiResponse.<PageResponse<JobResponse>>builder()
-                .result(jobService.searchJobs(page, size, keyword))
+                .result(jobService.searchJobs(page, size, request, postedAfter))
                 .build();
     }
 

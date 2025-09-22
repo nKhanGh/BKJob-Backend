@@ -2,10 +2,7 @@ package com.hcmut.bkjob.mapper;
 
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
-import com.hcmut.bkjob.entity.Industry;
-import com.hcmut.bkjob.entity.Job;
-import com.hcmut.bkjob.entity.JobDocument;
-import com.hcmut.bkjob.entity.Recruiter;
+import com.hcmut.bkjob.entity.*;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,6 +13,7 @@ public class JobMapper {
     private final IndustryMapper industryMapper;
     private final UserMapper userMapper;
     private final ApplicationRepository applicationRepository;
+    private final AddressMapper addressMapper;
 
     public JobResponse toResponse(Job job) {
         return JobResponse.builder()
@@ -33,14 +31,14 @@ public class JobMapper {
                 .skillRequired(job.getSkillRequired())
                 .status(job.getStatus())
                 .applicationDeadline(job.getApplicationDeadline())
-//                .viewCount(job.getViewCount())
                 .applicationCount(applicationRepository.countAllByJobId(job.getId()))
                 .recruiter(userMapper.toResponse(job.getRecruiter().getUser()))
                 .industry(industryMapper.toResponse(job.getIndustry()))
+                .address(addressMapper.toResponse(job.getAddress()))
                 .build();
     }
 
-    public Job toEntity(JobRequest request, Recruiter recruiter, Industry industry) {
+    public Job toEntity(JobRequest request, Recruiter recruiter, Industry industry, Address address) {
         return Job.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
@@ -55,14 +53,13 @@ public class JobMapper {
                 .skillRequired(request.getSkillRequired())
                 .status(request.getStatus())
                 .applicationDeadline(request.getApplicationDeadline())
-//                .viewCount(0)
-//                .applicationCount(0)
                 .recruiter(recruiter)
                 .industry(industry)
+                .address(address)
                 .build();
     }
 
-    public void updateEntity(Job job, JobRequest request, Recruiter recruiter, Industry industry) {
+    public void updateEntity(Job job, JobRequest request, Recruiter recruiter, Industry industry, Address address) {
         job.setTitle(request.getTitle());
         job.setDescription(request.getDescription());
         job.setRequirements(request.getRequirements());
@@ -78,6 +75,7 @@ public class JobMapper {
         job.setApplicationDeadline(request.getApplicationDeadline());
         job.setRecruiter(recruiter);
         job.setIndustry(industry);
+        job.setAddress(address);
     }
 
     public JobDocument toDocument(Job job) {
@@ -85,6 +83,15 @@ public class JobMapper {
                 .id(job.getId())
                 .title(job.getTitle())
                 .companyName(job.getRecruiter().getName())
+                .salaryMin(job.getSalaryMin())
+                .salaryMax(job.getSalaryMax())
+                .jobType(job.getJobType().name())
+                .workLocation(job.getWorkLocation().name())
+                .experienceRequired(job.getExperienceRequired().name())
+                .industryName(job.getIndustry().getName())
+                .postedDate(job.getCreatedAt())
+                .district(job.getAddress().getDistrict())
+                .province(job.getAddress().getProvince())
                 .build();
     }
 }
