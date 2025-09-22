@@ -1,19 +1,13 @@
 package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.response.JobResponse;
-import com.hcmut.bkjob.entity.Application;
-import com.hcmut.bkjob.entity.Job;
-import com.hcmut.bkjob.entity.JobSeeker;
-import com.hcmut.bkjob.entity.User;
+import com.hcmut.bkjob.entity.*;
 import com.hcmut.bkjob.enums.Experience;
 import com.hcmut.bkjob.enums.JobStatus;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobMapper;
-import com.hcmut.bkjob.repository.ApplicationRepository;
-import com.hcmut.bkjob.repository.JobRepository;
-import com.hcmut.bkjob.repository.JobSeekerRepository;
-import com.hcmut.bkjob.repository.UserRepository;
+import com.hcmut.bkjob.repository.*;
 import com.hcmut.bkjob.service.JobRecommendationStrategy;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -43,10 +38,11 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
     UserRepository userRepository;
     JobRepository jobRepository;
     ApplicationRepository applicationRepository;
+    SavedJobRepository savedJobRepository;
     JobMapper jobMapper;
 
     @Override
-    public List<JobResponse> recommend(int limit) {
+    public List<JobResponse> recommend(int page, int size) {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         JobSeeker jobSeeker = user.getJobSeeker();
@@ -54,41 +50,57 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
             throw new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND);
         List<Job> availableJobs = jobRepository.findByStatusAndApplicationDeadlineAfter(JobStatus.ACTIVE, LocalDate.now());
 
-        return availableJobs.stream()
+        List<JobResponse> a = availableJobs.stream()
+                .filter(job -> hasAppliedOrSaved(jobSeeker, job))
                 .sorted((j1, j2) -> Double.compare(calculateScore(jobSeeker, j2), calculateScore(jobSeeker, j1)))
                 .map(jobMapper::toResponse)
-                .collect(Collectors.toList());
+                .toList();
+        log.info("size: {}", a.size());
+        return a;
+    }
+
+    private boolean hasAppliedOrSaved(JobSeeker jobSeeker, Job job){
+        List<Application> applications = job.getApplications();
+        return applications == null || applications.isEmpty() || applications.stream()
+                .noneMatch(app -> app.getJobSeeker().getUserId().equals(jobSeeker.getUserId()));
     }
 
     @Override
     public double calculateScore(JobSeeker jobSeeker, Job job) {
         double score = 0.0;
-        score += calculateSkillMatch(jobSeeker.getSkill(), job.getSkillRequired()) * 0.3;
+        score += calculateSkillMatch(jobSeeker.getSkill(), job.getSkillRequired()) * 0.2;
         score += calculateExperienceMatch(jobSeeker.getExperience(), jobSeeker.getYearExperience(),
-                job.getExperienceRequired(), job.getYearExperienceRequired()) * 0.3;
+                job.getExperienceRequired(), job.getYearExperienceRequired()) * 0.2;
         Pageable pageable = PageRequest.of(0,3, Sort.by("createdAt").descending());
+
         Page<Application> applications = applicationRepository.findAllByJobSeeker_UserId(jobSeeker.getUserId(), pageable);
-        score += calculateBy3LastApply(applications, job) * 0.4;
-        log.info("{}", score);
+        score += calculateBy3Last(applications, job, Application::getJob) * 0.3;
+
+        Page<SavedJob> savedJobs = savedJobRepository.findByJobSeeker_User_Id(jobSeeker.getUserId(), pageable);
+        score += calculateBy3Last(savedJobs, job, SavedJob::getJob) * 0.3;
+
+        log.info(job.getIndustry().getName() + "{}", score);
         return score;
     }
 
-    private double calculateBy3LastApply(Page<Application> applications, Job job){
-        if(applications.getTotalElements() == 0){
+    private <T> double calculateBy3Last(Page<T> page, Job job, Function<T, Job> jobExtractor) {
+        if (page.isEmpty()) {
             return 0.5;
         }
-        double score = applications.stream()
-                .mapToDouble(app -> calculateJobSimilarity(app.getJob(), job)).sum();
-        return score/applications.getNumberOfElements();
+        double score = page.stream()
+                .mapToDouble(item -> calculateJobSimilarity(jobExtractor.apply(item), job))
+                .sum();
+        return score / page.getNumberOfElements();
     }
+
 
     private double calculateJobSimilarity(Job j1, Job j2){
         double score = 0;
-        int criteria = 6;
+        int criteria = 10;
         if(j1.getIndustry() != null && j2.getIndustry() != null &&
                 j1.getIndustry().getId().equals(j2.getIndustry().getId())
         )
-            score++;
+            score+=5;
         if(j1.getJobType() != null && j2.getJobType() != null
                 && j1.getJobType().equals(j2.getJobType())
         )
