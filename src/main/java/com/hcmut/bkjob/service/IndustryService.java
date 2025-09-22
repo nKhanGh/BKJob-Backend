@@ -10,7 +10,7 @@ public interface IndustryService {
     List<IndustryResponse> getAllIndustries();
 
     IndustryResponse createIndustry(IndustryRequest request);
-//    List<IndustryResponse> createIndustries(List<IndustryRequest> industries);
+    List<IndustryResponse> createIndustries(List<IndustryRequest> industries);
 
     IndustryResponse updateIndustry(UUID id, IndustryRequest request);
 

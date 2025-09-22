@@ -1,19 +1,15 @@
 package com.hcmut.bkjob.controller;
 
-import com.hcmut.bkjob.dto.ApiResponse;
-import com.hcmut.bkjob.dto.FileUploadResponse;
 import com.hcmut.bkjob.service.FileService;
 import com.hcmut.bkjob.service.S3Service;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;

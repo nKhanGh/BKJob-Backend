@@ -39,6 +39,7 @@ public class   Job extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private Experience experienceRequired;
+    private int yearExperienceRequired;
 
     private String educationRequired;
 

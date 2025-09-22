@@ -56,6 +56,7 @@ public class JobSeekerServiceImpl implements JobSeekerService {
                 .bio(request.getBio())
                 .dob(request.getDob())
                 .experience(request.getExperience())
+                .yearExperience(request.getYearExperience())
                 .jobStatus(request.getJobStatus())
                 .skill(request.getSkill())
                 .language(request.getLanguage())

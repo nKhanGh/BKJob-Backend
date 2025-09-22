@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.dto.request;
 
+import com.hcmut.bkjob.enums.Experience;
 import com.hcmut.bkjob.enums.JobSeekerStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,7 +20,8 @@ public class JobSeekerRequest {
     private String gender;
     private String bio;
     private LocalDate dob;
-    private String experience;
+    private Experience experience;
+    private int yearExperience;
     private JobSeekerStatus jobStatus;
     private String skill;
     private String language;
