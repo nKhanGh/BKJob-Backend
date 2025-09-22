@@ -36,7 +36,9 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     public ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) {
-        String filePath = fileService.saveFile(cvFile);
+        String filePath = null;
+        if(cvFile == null || cvFile.isEmpty())
+            filePath = fileService.saveFile(cvFile);
 
         JobSeeker jobSeeker = jobSeekerRepository.findById(jobSeekerId)
                 .orElseThrow(() -> new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND));

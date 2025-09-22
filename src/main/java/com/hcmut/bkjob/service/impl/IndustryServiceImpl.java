@@ -54,4 +54,8 @@ public class IndustryServiceImpl implements IndustryService {
     public void deleteIndustry(UUID id) {
         industryRepository.deleteById(id);
     }
+    @Override
+    public List<IndustryResponse> createIndustries(List<IndustryRequest> industries) {
+        return industries.stream().map(this::createIndustry).toList();
+    }
 }

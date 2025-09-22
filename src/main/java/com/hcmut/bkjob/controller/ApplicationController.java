@@ -23,7 +23,7 @@ public class ApplicationController {
     public ApiResponse<ApplicationResponse> applyJob(
             @PathVariable UUID jobId,
             @RequestParam("coverLetter") String coverLetter,
-            @RequestPart("cv") MultipartFile cvFile
+            @RequestPart(value = "cv") MultipartFile cvFile
     ) {
         // Lấy jobSeekerId từ service
         UUID jobSeekerId = userService.getMyInfo().getId();

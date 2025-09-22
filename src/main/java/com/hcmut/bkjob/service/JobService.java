@@ -7,6 +7,7 @@ import com.hcmut.bkjob.dto.request.JobSearchRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public interface JobService {
@@ -24,6 +25,7 @@ public interface JobService {
     JobResponse getJobById(UUID id);
 
     JobResponse createJob(JobRequest request);
+    List<JobResponse> createJobs(List<JobRequest> requests);
 
     JobResponse updateJob(UUID id, JobRequest request);
 

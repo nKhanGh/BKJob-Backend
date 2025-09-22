@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.entity;
 
+import com.hcmut.bkjob.enums.Experience;
 import com.hcmut.bkjob.enums.JobSeekerStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,7 +29,9 @@ public class JobSeeker extends BaseEntity {
     private String gender;
     private String bio;
     private LocalDate dob;
-    private String experience;
+    @Enumerated(EnumType.STRING)
+    private Experience experience;
+    private int yearExperience;
 
     @Enumerated(EnumType.STRING)
     private JobSeekerStatus jobStatus;
