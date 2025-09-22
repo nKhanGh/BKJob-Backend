@@ -19,6 +19,7 @@ import com.hcmut.bkjob.service.S3Service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.access.prepost.PostAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -63,12 +64,15 @@ public class RecruiterServiceImpl implements RecruiterService {
     }
 
     @Override
-    @PostAuthorize("returnObject.email == authentication.name")
     public UserResponse update(UUID userId, RecruiterUpdateRequest request, MultipartFile avatar) throws IOException {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        Recruiter recruiter = recruiterRepository.findById(userId)
-                .orElseThrow(() -> new AppException(ErrorCode.RECRUITER_NOT_FOUND));
+        String emailRequest = SecurityContextHolder.getContext().getAuthentication().getName();
+        if(!emailRequest.equals(user.getEmail()))
+            throw new AppException(ErrorCode.UNAUTHORIZATION);
+        Recruiter recruiter = user.getRecruiter();
+        if(recruiter == null)
+            throw new AppException(ErrorCode.RECRUITER_NOT_FOUND);
         if(avatar != null){
             String avatarUrl = s3Service.uploadFile(avatar, FolderName.bkjobImage);
             s3Service.deleteFile(user.getAvatarUrl());
