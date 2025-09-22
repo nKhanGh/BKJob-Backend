@@ -17,8 +17,10 @@ import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.JobSeekerService;
 import com.hcmut.bkjob.service.S3Service;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.access.prepost.PostAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,6 +29,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class JobSeekerServiceImpl implements JobSeekerService {
 
     private final JobSeekerRepository jobSeekerRepository;
@@ -53,6 +56,7 @@ public class JobSeekerServiceImpl implements JobSeekerService {
                 .bio(request.getBio())
                 .dob(request.getDob())
                 .experience(request.getExperience())
+                .yearExperience(request.getYearExperience())
                 .jobStatus(request.getJobStatus())
                 .skill(request.getSkill())
                 .language(request.getLanguage())
@@ -66,12 +70,15 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     }
 
     @Override
-    @PostAuthorize("returnObject.email == authentication.name")
     public UserResponse update(UUID userId, JobSeekerUpdateRequest request, MultipartFile cv, MultipartFile avatar) throws IOException {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        JobSeeker jobSeeker = jobSeekerRepository.findById(userId)
-                .orElseThrow(() -> new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND));
+        String emailRequest =  SecurityContextHolder.getContext().getAuthentication().getName();
+        if(!emailRequest.equals(user.getEmail()))
+            throw new AppException(ErrorCode.UNAUTHORIZATION);
+        JobSeeker jobSeeker = user.getJobSeeker();
+        if(jobSeeker == null)
+            throw new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND);
         String avatarUrl;
         String cvUrl;
         if(cv != null){

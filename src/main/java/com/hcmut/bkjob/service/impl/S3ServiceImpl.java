@@ -1,6 +1,5 @@
 package com.hcmut.bkjob.service.impl;
 
-import com.hcmut.bkjob.dto.FileUploadResponse;
 import com.hcmut.bkjob.enums.FolderName;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;

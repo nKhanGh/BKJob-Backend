@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.dto.request;
 
+import com.hcmut.bkjob.enums.Experience;
 import com.hcmut.bkjob.enums.JobSeekerStatus;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -16,7 +17,8 @@ public class JobSeekerUpdateRequest {
      String gender;
      String bio;
      LocalDate dob;
-     String experience;
+     Experience experience;
+     int yearExperience;
      JobSeekerStatus jobStatus;
      String skill;
      String language;
