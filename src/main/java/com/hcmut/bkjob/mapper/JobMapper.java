@@ -28,6 +28,7 @@ public class JobMapper {
                 .jobType(job.getJobType())
                 .workLocation(job.getWorkLocation())
                 .experienceRequired(job.getExperienceRequired())
+                .yearExperienceRequired(job.getYearExperienceRequired())
                 .educationRequired(job.getEducationRequired())
                 .skillRequired(job.getSkillRequired())
                 .status(job.getStatus())
@@ -50,6 +51,7 @@ public class JobMapper {
                 .jobType(request.getJobType())
                 .workLocation(request.getWorkLocation())
                 .experienceRequired(request.getExperienceRequired())
+                .yearExperienceRequired(request.getYearExperienceRequired())
                 .educationRequired(request.getEducationRequired())
                 .skillRequired(request.getSkillRequired())
                 .status(request.getStatus())
@@ -71,6 +73,7 @@ public class JobMapper {
         job.setJobType(request.getJobType());
         job.setWorkLocation(request.getWorkLocation());
         job.setExperienceRequired(request.getExperienceRequired());
+        job.setYearExperienceRequired(request.getYearExperienceRequired());
         job.setEducationRequired(request.getEducationRequired());
         job.setSkillRequired(request.getSkillRequired());
         job.setStatus(request.getStatus());

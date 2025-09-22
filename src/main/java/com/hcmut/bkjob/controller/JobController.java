@@ -4,6 +4,8 @@ import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
+import com.hcmut.bkjob.entity.Job;
+import com.hcmut.bkjob.service.JobRecommendationStrategy;
 import com.hcmut.bkjob.service.JobService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class JobController {
 
     private final JobService jobService;
+    private final JobRecommendationStrategy jobRecommendationStrategy;
 
     @GetMapping
     public ApiResponse<PageResponse<JobResponse>> getAllJobs(
@@ -64,11 +67,18 @@ public class JobController {
     public void deleteJob(@PathVariable UUID id) {
         jobService.deleteJob(id);
     }
-//
-//    @PostMapping("/create-list")
-//    public ApiResponse<List<JobResponse>> createListJob(@RequestBody List<JobRequest> requests) {
-//        return ApiResponse.<List<JobResponse>>builder()
-//                .result(jobService.createJobs(requests))
-//                .build();
-//    }
+
+    @PostMapping("/create-list")
+    public ApiResponse<List<JobResponse>> createListJob(@RequestBody List<JobRequest> requests) {
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobService.createJobs(requests))
+                .build();
+    }
+
+    @GetMapping("/recommendation")
+    ApiResponse<List<JobResponse>> recommendationJobs(){
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobRecommendationStrategy.recommend(10))
+                .build();
+    }
 }

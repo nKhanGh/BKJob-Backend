@@ -15,7 +15,7 @@ public interface JobService {
     JobResponse getJobById(UUID id);
 
     JobResponse createJob(JobRequest request);
-//    List<JobResponse> createJobs(List<JobRequest> requests);
+    List<JobResponse> createJobs(List<JobRequest> requests);
 
     JobResponse updateJob(UUID id, JobRequest request);
 

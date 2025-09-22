@@ -68,10 +68,10 @@ public class JobServiceImpl implements JobService {
         Job job = jobMapper.toEntity(request, recruiter, industry);
         return jobMapper.toResponse(jobRepository.save(job));
     }
-//    @Override
-//    public List<JobResponse> createJobs(List<JobRequest> requests) {
-//        return requests.stream().map(this::createJob).toList();
-//    }
+    @Override
+    public List<JobResponse> createJobs(List<JobRequest> requests) {
+        return requests.stream().map(this::createJob).toList();
+    }
 
     @Override
     public JobResponse updateJob(UUID id, JobRequest request) {

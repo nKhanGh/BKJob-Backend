@@ -19,6 +19,7 @@ public class JobSeekerMapper {
                 .bio(jobSeeker.getBio())
                 .dob(jobSeeker.getDob())
                 .experience(jobSeeker.getExperience())
+                .yearExperience(jobSeeker.getYearExperience())
                 .jobStatus(jobSeeker.getJobStatus())
                 .skill(jobSeeker.getSkill())
                 .language(jobSeeker.getLanguage())
@@ -38,6 +39,7 @@ public class JobSeekerMapper {
             jobSeeker.setDob(request.getDob());
         if(request.getExperience() != null)
             jobSeeker.setExperience(request.getExperience());
+        jobSeeker.setYearExperience(request.getYearExperience());
         if(request.getJobStatus() != null)
             jobSeeker.setJobStatus(request.getJobStatus());
         if(request.getSkill() != null)
