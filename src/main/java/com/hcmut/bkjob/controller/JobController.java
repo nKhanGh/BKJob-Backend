@@ -95,10 +95,11 @@ public class JobController {
     ApiResponse<List<JobResponse>> recommendationJobs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
-    ){
+    ) {
         return ApiResponse.<List<JobResponse>>builder()
                 .result(jobRecommendationStrategy.recommend(page, size))
                 .build();
+    }
     @PostMapping("/migrate-all-jobs-to-elastic")
     public void migrateAllJobsToElastic() {
         jobService.migrateAllJobsToElastic();
