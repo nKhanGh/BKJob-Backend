@@ -33,4 +33,6 @@ public class JobResponse {
     private UserResponse recruiter;
 
     private IndustryResponse industry;
+
+    private AddressResponse address;
 }
