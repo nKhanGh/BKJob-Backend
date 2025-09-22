@@ -9,6 +9,5 @@ public interface EmailService {
     EmailResponse sendEmail(EmailSendRequest request);
     void sendOtpEmail(String email);
     void sendChangePasswordEmail(String email);
-    void sendWellcomeToApplication(String email);
     EmailVerifyResponse verifyEmail(EmailVerifyRequest request);
 }
