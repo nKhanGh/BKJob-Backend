@@ -228,6 +228,23 @@ public class JobServiceImpl implements JobService {
         return jobMapper.toResponse(job);
     }
 
+//    @Override
+//    public JobResponse createJob(JobRequest request) {
+//        Recruiter recruiter = recruiterRepository.findById(request.getRecruiterId())
+//                .orElseThrow(() -> new AppException(ErrorCode.RECRUITER_NOT_FOUND));
+//        Industry industry = industryRepository.findById(request.getIndustryId())
+//                .orElseThrow(() -> new AppException(ErrorCode.INDUSTRY_NOT_FOUND));
+//
+//        Job job = jobMapper.toEntity(request, recruiter, industry);
+//        return jobMapper.toResponse(jobRepository.save(job));
+//    }
+
+
+    @Override
+    public List<JobResponse> createJobs(List<JobRequest> requests) {
+        return requests.stream().map(this::createJob).toList();
+    }
+
     @Override
     public JobResponse updateJob(UUID id, JobRequest request) {
         Job job = jobRepository.findById(id)

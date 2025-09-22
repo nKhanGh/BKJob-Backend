@@ -20,6 +20,7 @@ public class JobRequest {
     private JobType jobType;
     private WorkLocation workLocation;
     private Experience experienceRequired;
+    private int yearExperienceRequired;
     private String educationRequired;
     private String skillRequired;
     private JobStatus status;

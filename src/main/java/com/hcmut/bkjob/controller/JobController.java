@@ -6,6 +6,9 @@ import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.request.JobSearchRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
+import com.hcmut.bkjob.entity.Job;
+import com.hcmut.bkjob.service.JobRecommendationStrategy;
+import com.hcmut.bkjob.entity.JobDocument;
 import com.hcmut.bkjob.service.JobService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -13,6 +16,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.List;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @RestController
@@ -21,6 +26,7 @@ import java.util.UUID;
 public class JobController {
 
     private final JobService jobService;
+    private final JobRecommendationStrategy jobRecommendationStrategy;
 
     @GetMapping("/search-by-keywords")
     public ApiResponse<PageResponse<JobResponse>> searchJobs(
@@ -82,6 +88,22 @@ public class JobController {
         jobService.deleteJob(id);
     }
 
+    @PostMapping("/create-list")
+    public ApiResponse<List<JobResponse>> createListJob(@RequestBody List<JobRequest> requests) {
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobService.createJobs(requests))
+                .build();
+    }
+
+    @GetMapping("/recommendation")
+    ApiResponse<List<JobResponse>> recommendationJobs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobRecommendationStrategy.recommend(page, size))
+                .build();
+    }
     @PostMapping("/migrate-all-jobs-to-elastic")
     public void migrateAllJobsToElastic() {
         jobService.migrateAllJobsToElastic();
