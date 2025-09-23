@@ -1,23 +1,23 @@
 package com.hcmut.bkjob.service.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
+import com.hcmut.bkjob.dto.request.JobSearchRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
-import com.hcmut.bkjob.entity.Industry;
-import com.hcmut.bkjob.entity.Job;
-import com.hcmut.bkjob.entity.JobDocument;
-import com.hcmut.bkjob.entity.Recruiter;
+import com.hcmut.bkjob.entity.*;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobMapper;
 import com.hcmut.bkjob.mapper.PageMapper;
-import com.hcmut.bkjob.repository.IndustryRepository;
-import com.hcmut.bkjob.repository.JobRepository;
-import com.hcmut.bkjob.repository.JobSearchRepository;
-import com.hcmut.bkjob.repository.RecruiterRepository;
+import com.hcmut.bkjob.repository.*;
 import com.hcmut.bkjob.service.JobService;
+import com.hcmut.bkjob.service.RedisService;
 import com.hcmut.bkjob.service.UserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.SearchHits;
@@ -27,46 +27,136 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.DigestUtils;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j(topic = "JOB-SERVICE")
 public class JobServiceImpl implements JobService {
 
     private final JobRepository jobRepository;
     private final RecruiterRepository recruiterRepository;
     private final IndustryRepository industryRepository;
+    private final AddressRepository addressRepository;
     private final JobMapper jobMapper;
     private final PageMapper pageMapper;
     private final UserService userService;
     private final ElasticsearchTemplate elasticsearchTemplate;
     private final JobSearchRepository jobSearchRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final RedisService redisService;
+    private final ObjectMapper objectMapper;
 
     @Override
-    public PageResponse<JobResponse> searchJobs(int page, int size, String keyword) {
-        Pageable pageable = PageRequest.of(page, size);
-        NativeQuery query;
-        if (keyword != null && !keyword.isBlank()) {
-            query = NativeQuery.builder()
-                    .withQuery(q -> q
-                        .multiMatch(m -> m
-                            .fields("title^2", "companyName")
-                            .query(keyword)
-                            .fuzziness("AUTO")
-                            .minimumShouldMatch("70%")
-                        ))
-                    .withPageable(pageable)
-                    .build();
-        } else {
-            query = NativeQuery.builder()
-                    .withQuery(q -> q.matchAll(m -> m))
-                    .withPageable(pageable)
-                    .build();
+    public PageResponse<JobResponse> searchJobs(int page, int size, JobSearchRequest request, Instant postedAfter)
+            throws JsonProcessingException {
+        // Build cache key với hash của request
+        String requestHash;
+        try {
+            requestHash = DigestUtils.md5DigestAsHex(
+                objectMapper.writeValueAsBytes(request)
+            );
+        } catch (Exception e) {
+            requestHash = String.valueOf(request.hashCode());
+        }
+        String cacheKey = String.format("search:jobs:%d:%d:%s", page, size, requestHash);
+
+        // 1. Check cache trước
+        String cached = redisService.getValue(cacheKey);
+        if (cached != null) {
+            return objectMapper.readValue(cached, new TypeReference<>() {});
         }
 
+        // 2. Build query
+        Pageable pageable = PageRequest.of(page, size);
+        NativeQuery query = NativeQuery.builder()
+                .withQuery(q -> q.bool(b -> {
+                    // Keyword search
+                    if (request.getKeyword() != null && !request.getKeyword().isBlank()) {
+                        b.should(s -> s.match(m -> m
+                                .field("title")
+                                .query(request.getKeyword())
+                                .fuzziness("AUTO")
+                                .minimumShouldMatch("70%")
+                                .boost(3.0f)
+                        ));
+                        b.should(s -> s.match(m -> m
+                                .field("companyName")
+                                .query(request.getKeyword())
+                                .fuzziness("AUTO")
+                                .minimumShouldMatch("70%")
+                                .boost(2.0f)
+                        ));
+                        b.minimumShouldMatch("1");
+                    }
+                    // Salary range
+                    if (request.getSalaryMin() != null) {
+                        b.filter(f -> f.range(r -> r.number(n -> {
+                            n.field("salaryMin");
+                            n.gte(request.getSalaryMin());
+                            return n;
+                        })));
+                    }
+                    if (request.getSalaryMax() != null) {
+                        b.filter(f -> f.range(r -> r.number(n -> {
+                            n.field("salaryMax");
+                            n.lte(request.getSalaryMax());
+                            return n;
+                        })));
+                    }
+
+                    // Filters (jobType, workLocation, experienceRequired, industryName)
+                    if (request.getJobType() != null && !request.getJobType().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("jobType")
+                                .value(request.getJobType())));
+                    }
+                    if (request.getWorkLocation() != null && !request.getWorkLocation().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("workLocation")
+                                .value(request.getWorkLocation())));
+                    }
+                    if (request.getExperienceRequired() != null && !request.getExperienceRequired().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("experienceRequired")
+                                .value(request.getExperienceRequired())));
+                    }
+                    if (request.getIndustryName() != null && !request.getIndustryName().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("industryName")
+                                .value(request.getIndustryName())));
+                    }
+                    // Post date range
+                    if (postedAfter != null) {
+                        log.info("Posted after: {}", postedAfter); // sẽ log dạng 2025-09-22T16:00:00Z
+
+                        b.filter(f -> f.range(r -> r.date(d -> d
+                                .field("postedDate")
+                                .gte(postedAfter.toString())   // ES mapping date_time hiểu ISO-8601
+                        )));
+                    }
+
+                    if (request.getDistrict() != null && !request.getDistrict().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("district")
+                                .value(request.getDistrict())));
+                    }
+                    if (request.getProvince() != null && !request.getProvince().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("province")
+                                .value(request.getProvince())));
+                    }
+
+                    return b;
+                }))
+                .withPageable(pageable)
+                .build();
+
+        // 3. Thực thi query
         SearchHits<JobDocument> searchHits = elasticsearchTemplate.search(query, JobDocument.class);
 
         List<UUID> jobIds = searchHits.getSearchHits().stream()
@@ -77,13 +167,18 @@ public class JobServiceImpl implements JobService {
 
         long totalHits = searchHits.getTotalHits();
 
-        return PageResponse.<JobResponse>builder()
+        PageResponse<JobResponse> response = PageResponse.<JobResponse>builder()
                 .items(jobs.stream().map(jobMapper::toResponse).toList())
                 .page(page)
                 .size(size)
                 .totalElements(totalHits)
                 .totalPages((int) Math.ceil((double) totalHits / (double) size))
                 .build();
+
+        // 4. Lưu vào Redis (comment để test)
+//        redisService.setValue(cacheKey, objectMapper.writeValueAsString(response), 5, TimeUnit.MINUTES);
+
+        return response;
     }
 
     @Override
@@ -94,8 +189,10 @@ public class JobServiceImpl implements JobService {
                 .orElseThrow(() -> new AppException(ErrorCode.RECRUITER_NOT_FOUND));
         Industry industry = industryRepository.findById(request.getIndustryId())
                 .orElseThrow(() -> new AppException(ErrorCode.INDUSTRY_NOT_FOUND));
+        Address address = addressRepository.findById(request.getAddressId())
+                .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
 
-        Job job = jobMapper.toEntity(request, recruiter, industry);
+        Job job = jobMapper.toEntity(request, recruiter, industry, address);
 
         Job savedJob = jobRepository.save(job);
 
@@ -158,8 +255,10 @@ public class JobServiceImpl implements JobService {
                 .orElseThrow(() -> new AppException(ErrorCode.RECRUITER_NOT_FOUND));
         Industry industry = industryRepository.findById(request.getIndustryId())
                 .orElseThrow(() -> new AppException(ErrorCode.INDUSTRY_NOT_FOUND));
+        Address address = addressRepository.findById(request.getAddressId())
+                .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
 
-        jobMapper.updateEntity(job, request, recruiter, industry);
+        jobMapper.updateEntity(job, request, recruiter, industry, address);
         return jobMapper.toResponse(jobRepository.save(job));
     }
 

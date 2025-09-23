@@ -39,11 +39,11 @@ public class SavedJobServiceImpl implements SavedJobService {
         Optional<SavedJob> existingSavedJob = savedJobRepository.findByJobSeekerAndJob(jobSeeker, job);
 
         if (existingSavedJob.isPresent()) {
-            // Đã lưu rồi → xóa
+            // Đã lưu rồi -> xóa
             savedJobRepository.delete(existingSavedJob.get());
             return Map.of("isSaved", false);
         } else {
-            // Chưa lưu → thêm
+            // Chưa lưu -> thêm
             SavedJob savedJob = SavedJob.builder()
                     .jobSeeker(jobSeeker)
                     .job(job)

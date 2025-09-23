@@ -23,10 +23,14 @@ public class Recruiter extends BaseEntity {
     @JoinColumn(name = "user_id")
     private User user;
 
-    private String name; // Tên công ty
-    private String address;
+    private String companyName; // Tên công ty
+
     private String description;
 
     @OneToMany(mappedBy = "recruiter")
     private List<Job> jobs;
+
+    @ManyToOne
+    @JoinColumn(name = "address_id") // FK trỏ về Address
+    private Address address;
 }
