@@ -24,7 +24,6 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -34,7 +33,6 @@ import java.util.stream.Collectors;
 @Slf4j
 public class BaseJobRecommendationStrategy implements JobRecommendationStrategy {
 
-    JobSeekerRepository jobSeekerRepository;
     UserRepository userRepository;
     JobRepository jobRepository;
     ApplicationRepository applicationRepository;
@@ -97,8 +95,8 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
     private double calculateJobSimilarity(Job j1, Job j2){
         double score = 0;
         int criteria = 10;
-        if(j1.getIndustry() != null && j2.getIndustry() != null &&
-                j1.getIndustry().getId().equals(j2.getIndustry().getId())
+        if(j1.getIndustry() != null && j2.getIndustry() != null
+                && j1.getIndustry().getId().equals(j2.getIndustry().getId())
         )
             score+=5;
         if(j1.getJobType() != null && j2.getJobType() != null
