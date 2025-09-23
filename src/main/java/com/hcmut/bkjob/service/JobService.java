@@ -1,9 +1,12 @@
 package com.hcmut.bkjob.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
+import com.hcmut.bkjob.dto.request.JobSearchRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,8 +14,9 @@ public interface JobService {
     PageResponse<JobResponse> searchJobs(
             int page,
             int size,
-            String keyword
-    );
+            JobSearchRequest request,
+            Instant postedAfter
+    ) throws JsonProcessingException;
 
     PageResponse<JobResponse> getAllJobs(int page, int size);
 

@@ -63,4 +63,8 @@ public class   Job extends BaseEntity {
 
     @OneToMany(mappedBy = "job")
     private List<SavedJob> savedJobs;
+
+    @ManyToOne
+    @JoinColumn(name = "address_id") // FK trỏ về Address
+    private Address address;
 }

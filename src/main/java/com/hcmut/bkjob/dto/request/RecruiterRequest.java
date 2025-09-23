@@ -13,7 +13,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class RecruiterRequest {
     private UUID userId;
-    private String name;
-    private String address;
+    private UUID addressId;
+    private String companyName;
     private String description;
 }

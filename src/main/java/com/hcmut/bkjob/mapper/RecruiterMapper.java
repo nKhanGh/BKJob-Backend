@@ -2,28 +2,32 @@ package com.hcmut.bkjob.mapper;
 
 import com.hcmut.bkjob.dto.request.RecruiterUpdateRequest;
 import com.hcmut.bkjob.dto.response.RecruiterResponse;
+import com.hcmut.bkjob.entity.Address;
 import com.hcmut.bkjob.entity.Recruiter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class RecruiterMapper {
+    private final AddressMapper addressMapper;
 
     public RecruiterResponse toResponse(Recruiter recruiter) {
         if (recruiter == null) return null;
         return RecruiterResponse.builder()
                 .userId(recruiter.getUserId())
-                .name(recruiter.getName())
-                .address(recruiter.getAddress())
+                .companyName(recruiter.getCompanyName())
+                .address(addressMapper.toResponse(recruiter.getAddress()))
                 .description(recruiter.getDescription())
                 .build();
     }
 
-    public void updateRecruiter(RecruiterUpdateRequest request,Recruiter recruiter){
+    public void updateRecruiter(RecruiterUpdateRequest request, Recruiter recruiter, Address address){
         if (recruiter == null || request == null) return;
-        if(request.getName() != null)
-            recruiter.setName(request.getName());
-        if(request.getAddress() != null)
-            recruiter.setAddress(request.getAddress());
+        if(request.getCompanyName() != null)
+            recruiter.setCompanyName(request.getCompanyName());
+        if(address != null)
+            recruiter.setAddress(address);
         if(request.getDescription() != null)
             recruiter.setDescription(request.getDescription());
     }
