@@ -11,7 +11,7 @@ import java.util.UUID;
 @Builder
 public class RecruiterResponse {
     private UUID userId;
-    private String name;
-    private String address;
+    private String companyName;
+    private AddressResponse address;
     private String description;
 }

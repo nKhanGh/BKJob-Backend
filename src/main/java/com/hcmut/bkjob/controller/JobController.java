@@ -6,9 +6,7 @@ import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.request.JobSearchRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
-import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.service.JobRecommendationStrategy;
-import com.hcmut.bkjob.entity.JobDocument;
 import com.hcmut.bkjob.service.JobService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -17,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
 import java.util.List;
-import java.time.LocalDate;
 import java.util.UUID;
 
 @RestController
@@ -104,6 +101,7 @@ public class JobController {
                 .result(jobRecommendationStrategy.recommend(page, size))
                 .build();
     }
+
     @PostMapping("/migrate-all-jobs-to-elastic")
     public void migrateAllJobsToElastic() {
         jobService.migrateAllJobsToElastic();

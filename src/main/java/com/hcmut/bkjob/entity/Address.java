@@ -23,4 +23,7 @@ public class Address {
 
     @OneToMany(mappedBy = "address")
     private List<Job> jobs; // 1 address có nhiều job
+
+    @OneToMany(mappedBy = "address")
+    private List<Recruiter> recruiters; // 1 address có nhiều job
 }

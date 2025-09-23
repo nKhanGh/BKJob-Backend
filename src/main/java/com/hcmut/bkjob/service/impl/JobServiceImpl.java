@@ -52,7 +52,8 @@ public class JobServiceImpl implements JobService {
     private final ObjectMapper objectMapper;
 
     @Override
-    public PageResponse<JobResponse> searchJobs(int page, int size, JobSearchRequest request, Instant postedAfter) throws JsonProcessingException {
+    public PageResponse<JobResponse> searchJobs(int page, int size, JobSearchRequest request, Instant postedAfter)
+            throws JsonProcessingException {
         // Build cache key với hash của request
         String requestHash;
         try {
@@ -174,7 +175,7 @@ public class JobServiceImpl implements JobService {
                 .totalPages((int) Math.ceil((double) totalHits / (double) size))
                 .build();
 
-        // 4. Lưu vào Redis
+        // 4. Lưu vào Redis (comment để test)
 //        redisService.setValue(cacheKey, objectMapper.writeValueAsString(response), 5, TimeUnit.MINUTES);
 
         return response;
