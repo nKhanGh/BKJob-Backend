@@ -2,9 +2,11 @@ package com.hcmut.bkjob.service;
 
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
+import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.enums.ApplicationStatus;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface ApplicationService {
@@ -19,4 +21,6 @@ public interface ApplicationService {
     PageResponse<ApplicationResponse> getAllByJob(UUID jobId, int page, int size);
 
     PageResponse<ApplicationResponse> getAllByJobSeeker(UUID jobSeekerId, int page, int size);
+
+    List<JobResponse> getTopAppliedJobs(int days, int limit);
 }
