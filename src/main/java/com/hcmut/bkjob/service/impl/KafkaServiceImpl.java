@@ -3,7 +3,7 @@ package com.hcmut.bkjob.service.impl;
 import com.hcmut.bkjob.dto.request.EmailSendRequest;
 import com.hcmut.bkjob.dto.request.MailRecipient;
 import com.hcmut.bkjob.entity.JobDocument;
-import com.hcmut.bkjob.repository.JobSearchRepository;
+import com.hcmut.bkjob.repository.JobDocumentRepository;
 import com.hcmut.bkjob.service.KafkaService;
 
 import lombok.RequiredArgsConstructor;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "KAFKA-SERVICE")
 public class KafkaServiceImpl implements KafkaService {
-    private final JobSearchRepository jobSearchRepository;
+    private final JobDocumentRepository jobDocumentRepository;
     private final EmailServiceImpl emailService;
 
     @NonFinal
@@ -29,8 +29,8 @@ public class KafkaServiceImpl implements KafkaService {
     @Override
     public void saveJobToElasticSearch(JobDocument jobDocument, Acknowledgment acknowledgment) {
         try {
-            if(jobDocument != null && !jobSearchRepository.existsById(jobDocument.getId())) {
-                jobSearchRepository.save(jobDocument);
+            if(jobDocument != null && !jobDocumentRepository.existsById(jobDocument.getId())) {
+                jobDocumentRepository.save(jobDocument);
                 log.info("save job to elastic-search successfully");
                 acknowledgment.acknowledge();
             }

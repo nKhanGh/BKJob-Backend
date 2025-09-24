@@ -2,6 +2,7 @@ package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
+import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.Application;
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
@@ -9,6 +10,7 @@ import com.hcmut.bkjob.enums.ApplicationStatus;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.ApplicationMapper;
+import com.hcmut.bkjob.mapper.JobMapper;
 import com.hcmut.bkjob.mapper.PageMapper;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import com.hcmut.bkjob.repository.JobRepository;
@@ -22,6 +24,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -33,11 +38,12 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationMapper applicationMapper;
     private final FileService fileService;
     private final PageMapper pageMapper;
+    private final JobMapper jobMapper;
 
     @Override
     public ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) {
         String filePath = null;
-        if(cvFile == null || cvFile.isEmpty())
+        if(!(cvFile == null || cvFile.isEmpty()))
             filePath = fileService.saveFile(cvFile);
 
         JobSeeker jobSeeker = jobSeekerRepository.findById(jobSeekerId)
@@ -94,5 +100,20 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .map(applicationMapper::toResponse);
 
         return pageMapper.toPageResponse(applicationPage);
+    }
+
+    @Override
+    public List<JobResponse> getTopAppliedJobs(int days, int limit) {
+        Instant fromDate = Instant.now().minus(days, ChronoUnit.DAYS);
+        Pageable pageable = PageRequest.of(0, limit);
+        List<Object[]> result = applicationRepository.getTopAppliedJobs(fromDate, pageable);
+        List<UUID> jobIds = result.stream()
+                .map(row -> (UUID) row[0])
+                .toList();
+
+        List<Job> jobs = jobRepository.findAllById(jobIds);
+        return jobs.stream()
+                .map(jobMapper::toResponse)
+                .toList();
     }
 }
