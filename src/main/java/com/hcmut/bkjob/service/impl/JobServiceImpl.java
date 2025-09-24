@@ -13,9 +13,7 @@ import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobMapper;
 import com.hcmut.bkjob.mapper.PageMapper;
 import com.hcmut.bkjob.repository.*;
-import com.hcmut.bkjob.service.JobService;
-import com.hcmut.bkjob.service.RedisService;
-import com.hcmut.bkjob.service.UserService;
+import com.hcmut.bkjob.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -46,10 +44,12 @@ public class JobServiceImpl implements JobService {
     private final PageMapper pageMapper;
     private final UserService userService;
     private final ElasticsearchTemplate elasticsearchTemplate;
-    private final JobSearchRepository jobSearchRepository;
+    private final JobDocumentRepository jobDocumentRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final RedisService redisService;
     private final ObjectMapper objectMapper;
+    private final JobSearchService jobSearchService;
+    private final JobViewService jobViewService;
 
     @Override
     public PageResponse<JobResponse> searchJobs(int page, int size, JobSearchRequest request, Instant postedAfter)
@@ -178,6 +178,10 @@ public class JobServiceImpl implements JobService {
         // 4. Lưu vào Redis (comment để test)
 //        redisService.setValue(cacheKey, objectMapper.writeValueAsString(response), 5, TimeUnit.MINUTES);
 
+        // 5. Lưu vào jobSearch
+        UUID userId = userService.getMyInfo().getId();
+        jobSearchService.logSearch(userId, request);
+
         return response;
     }
 
@@ -226,6 +230,10 @@ public class JobServiceImpl implements JobService {
     public JobResponse getJobById(UUID id) {
         Job job = jobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
+
+        UUID userId = userService.getMyInfo().getId();
+        jobViewService.logView(userId, job.getId());
+
         return jobMapper.toResponse(job);
     }
 
@@ -273,6 +281,6 @@ public class JobServiceImpl implements JobService {
 
         List<JobDocument> elasticJobs = allJobs.stream()
                 .map(jobMapper::toDocument).toList();
-        jobSearchRepository.saveAll(elasticJobs);
+        jobDocumentRepository.saveAll(elasticJobs);
     }
 }

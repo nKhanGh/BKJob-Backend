@@ -4,6 +4,7 @@ import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.*;
 import com.hcmut.bkjob.repository.ApplicationRepository;
+import com.hcmut.bkjob.repository.JobViewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +15,7 @@ public class JobMapper {
     private final UserMapper userMapper;
     private final ApplicationRepository applicationRepository;
     private final AddressMapper addressMapper;
+    private final JobViewRepository jobViewRepository;
 
     public JobResponse toResponse(Job job) {
         return JobResponse.builder()
@@ -32,6 +34,7 @@ public class JobMapper {
                 .skillRequired(job.getSkillRequired())
                 .status(job.getStatus())
                 .applicationDeadline(job.getApplicationDeadline())
+                .viewCount(jobViewRepository.countAllByJobId(job.getId()))
                 .applicationCount(applicationRepository.countAllByJobId(job.getId()))
                 .recruiter(userMapper.toResponse(job.getRecruiter().getUser()))
                 .industry(industryMapper.toResponse(job.getIndustry()))

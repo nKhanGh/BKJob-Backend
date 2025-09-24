@@ -28,7 +28,7 @@ public class JobResponse {
     private String skillRequired;
     private JobStatus status;
     private LocalDate applicationDeadline;
-//    private Integer viewCount;
+    private Integer viewCount;
     private Integer applicationCount;
 
     private UserResponse recruiter;
