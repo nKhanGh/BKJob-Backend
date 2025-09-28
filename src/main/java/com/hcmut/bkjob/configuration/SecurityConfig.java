@@ -33,7 +33,8 @@ public class SecurityConfig {
             "/job-seekers",
             "/recruiters",
             "/auth/forgot-password",
-            "/auth/reset-password"
+            "/auth/reset-password",
+            "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
     };
 
     @Bean
