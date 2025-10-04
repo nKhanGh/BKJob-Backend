@@ -74,7 +74,8 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
             }
             case VERIFIED -> {
                 params.put("status", "VERIFIED");
-                params.put("userId", user.getId().toString());
+                params.put("accessToken", jwtService.generateToken(user, true));
+                params.put("refreshToken", jwtService.generateToken(user, false));
             }
             default -> params.put("status", "inactive");
         }
