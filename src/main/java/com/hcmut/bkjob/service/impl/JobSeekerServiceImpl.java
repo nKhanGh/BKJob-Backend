@@ -43,6 +43,9 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     public UserResponse create(JobSeekerRequest request) {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if(user.getStatus().equals(UserStatus.ACTIVE)) {
+            throw new AppException(ErrorCode.USER_EXISTED);
+        }
         if(!user.getStatus().equals(UserStatus.VERIFIED))
             throw new AppException(ErrorCode.USER_NOT_VERIFIED);
 

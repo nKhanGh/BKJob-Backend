@@ -53,7 +53,7 @@ public class JwtServiceImpl implements JwtService {
                 .expirationTime(Date.from(
                         Instant.now().plus(isAccess ? accessDuration : refreshableDuration, ChronoUnit.SECONDS)
                 ))
-                .claim("scope", user.getType().toString())
+                .claim("scope", user.getType() != null ? user.getType().toString() : "NULL")
                 .claim("token_type", isAccess ? "access" : "refresh")
                 .build();
 

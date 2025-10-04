@@ -36,7 +36,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     public AuthenticationResponse login(AuthenticationRequest request) throws JOSEException {
         User user = userService.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        if(user.getStatus() != UserStatus.ACTIVE)
+        if(user.getStatus() == UserStatus.PENDING)
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 

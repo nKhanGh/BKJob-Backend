@@ -2,6 +2,8 @@ package com.hcmut.bkjob.dto.request;
 
 import com.hcmut.bkjob.enums.Experience;
 import com.hcmut.bkjob.enums.JobSeekerStatus;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,8 +18,10 @@ import java.util.UUID;
 @AllArgsConstructor
 public class JobSeekerRequest {
     private UUID userId;
+    @NotEmpty
+    @NotNull
     private String fullName;
-    private String gender;
+    private String gender;  
     private String bio;
     private LocalDate dob;
     private Experience experience;
