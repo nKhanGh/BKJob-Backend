@@ -1,6 +1,7 @@
 package com.hcmut.bkjob.security.oauth2;
 
 import com.hcmut.bkjob.dto.request.RegisterRequest;
+import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.enums.UserStatus;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CustomOauth2UserService extends DefaultOAuth2UserService {
     UserService userService;
+    UserRepository userRepository;
     @Override
     public OAuth2User loadUser(OAuth2UserRequest request){
         try{
@@ -33,6 +35,9 @@ public class CustomOauth2UserService extends DefaultOAuth2UserService {
                                 .email(email)
                                 .build()
                 , UserStatus.VERIFIED);
+            } else if (user.get().getStatus() == UserStatus.PENDING){
+                user.get().setStatus(UserStatus.VERIFIED);;
+                userRepository.save(user.get());
             }
             return new CustomOauth2User(oauth2User, email);
         } catch (Exception e) {

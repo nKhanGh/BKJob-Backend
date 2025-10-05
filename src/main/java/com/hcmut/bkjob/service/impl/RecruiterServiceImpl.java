@@ -2,6 +2,7 @@ package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.request.RecruiterRequest;
 import com.hcmut.bkjob.dto.request.RecruiterUpdateRequest;
+import com.hcmut.bkjob.dto.response.UserCreationResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.Address;
 import com.hcmut.bkjob.entity.Recruiter;
@@ -16,8 +17,10 @@ import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.AddressRepository;
 import com.hcmut.bkjob.repository.RecruiterRepository;
 import com.hcmut.bkjob.repository.UserRepository;
+import com.hcmut.bkjob.service.JwtService;
 import com.hcmut.bkjob.service.RecruiterService;
 import com.hcmut.bkjob.service.S3Service;
+import com.nimbusds.jose.JOSEException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -38,9 +41,10 @@ public class RecruiterServiceImpl implements RecruiterService {
     private final RecruiterMapper recruiterMapper;
     private final AddressRepository addressRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final JwtService jwtService;
 
     @Override
-    public UserResponse create(RecruiterRequest request) {
+    public UserCreationResponse create(RecruiterRequest request) throws JOSEException {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         if(!user.getStatus().equals(UserStatus.VERIFIED))
@@ -60,10 +64,15 @@ public class RecruiterServiceImpl implements RecruiterService {
         user.setRecruiter(recruiter);
         User savedUser = userRepository.save(user);
 
-//        kafkaService.sendWellcomeToApplication(savedUser.getEmail());
+//        kafkaService.sendWelcomeToApplication(savedUser.getEmail());
         kafkaTemplate.send("welcome-to-application", savedUser.getEmail());
-
-        return userMapper.toResponse(savedUser);
+        String accessToken = jwtService.generateToken(savedUser, true);
+        String refreshToken = jwtService.generateToken(savedUser, false);
+        return UserCreationResponse.builder()
+                .userResponse(userMapper.toResponse(savedUser))
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 
     @Override
