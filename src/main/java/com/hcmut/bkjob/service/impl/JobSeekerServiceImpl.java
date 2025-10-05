@@ -2,6 +2,7 @@ package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
 import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
+import com.hcmut.bkjob.dto.response.UserCreationResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.JobSeeker;
 import com.hcmut.bkjob.entity.User;
@@ -15,7 +16,9 @@ import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.JobSeekerRepository;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.JobSeekerService;
+import com.hcmut.bkjob.service.JwtService;
 import com.hcmut.bkjob.service.S3Service;
+import com.nimbusds.jose.JOSEException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -38,11 +41,15 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     private final JobSeekerMapper jobSeekerMapper;
     private final S3Service s3Service;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final JwtService jwtService;
 
     @Override
-    public UserResponse create(JobSeekerRequest request) {
+    public UserCreationResponse create(JobSeekerRequest request) throws JOSEException {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if(user.getStatus().equals(UserStatus.ACTIVE)) {
+            throw new AppException(ErrorCode.USER_EXISTED);
+        }
         if(!user.getStatus().equals(UserStatus.VERIFIED))
             throw new AppException(ErrorCode.USER_NOT_VERIFIED);
 
@@ -64,9 +71,15 @@ public class JobSeekerServiceImpl implements JobSeekerService {
         jobSeekerRepository.save(jobSeeker);
         user.setJobSeeker(jobSeeker);
         User savedUser = userRepository.save(user);
-//        kafkaService.sendWellcomeToApplication(savedUser.getEmail());
+//        kafkaService.sendWelcomeToApplication(savedUser.getEmail());
         kafkaTemplate.send("welcome-to-application", savedUser.getEmail());
-        return userMapper.toResponse(savedUser);
+        String accessToken = jwtService.generateToken(savedUser, true);
+        String refreshToken = jwtService.generateToken(savedUser, false);
+        return UserCreationResponse.builder()
+                .userResponse(userMapper.toResponse(savedUser))
+                .refreshToken(refreshToken)
+                .accessToken(accessToken)
+                .build();
     }
 
     @Override

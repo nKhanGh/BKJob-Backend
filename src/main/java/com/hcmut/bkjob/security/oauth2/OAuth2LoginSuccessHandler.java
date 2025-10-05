@@ -68,15 +68,16 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         Map<String, String> params = new HashMap<>();
         switch(user.getStatus()) {
             case ACTIVE -> {
-                params.put("status", "active");
+                params.put("status", "ACTIVE");
                 params.put("accessToken", jwtService.generateToken(user, true));
                 params.put("refreshToken", jwtService.generateToken(user, false));
             }
             case VERIFIED -> {
                 params.put("status", "VERIFIED");
-                params.put("userId", user.getId().toString());
+                params.put("accessToken", jwtService.generateToken(user, true));
+                params.put("refreshToken", jwtService.generateToken(user, false));
             }
-            default -> params.put("status", "inactive");
+            default -> params.put("status", "INACTIVE");
         }
 
         String url = buildRedirectUrl("/auth/callback", params);
