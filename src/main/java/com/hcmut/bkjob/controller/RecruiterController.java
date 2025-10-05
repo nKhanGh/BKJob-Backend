@@ -3,8 +3,10 @@ package com.hcmut.bkjob.controller;
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.request.RecruiterRequest;
 import com.hcmut.bkjob.dto.request.RecruiterUpdateRequest;
+import com.hcmut.bkjob.dto.response.UserCreationResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.service.RecruiterService;
+import com.nimbusds.jose.JOSEException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,8 +22,8 @@ public class RecruiterController {
     private final RecruiterService recruiterService;
 
     @PostMapping
-    public ApiResponse<UserResponse> create(@RequestBody RecruiterRequest request) {
-        return ApiResponse.<UserResponse>builder()
+    public ApiResponse<UserCreationResponse> create(@RequestBody RecruiterRequest request) throws JOSEException {
+        return ApiResponse.<UserCreationResponse>builder()
                 .result(recruiterService.create(request))
                 .build();
     }

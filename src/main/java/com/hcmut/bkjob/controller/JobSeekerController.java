@@ -3,8 +3,10 @@ package com.hcmut.bkjob.controller;
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
 import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
+import com.hcmut.bkjob.dto.response.UserCreationResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.service.JobSeekerService;
+import com.nimbusds.jose.JOSEException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,8 +26,8 @@ public class JobSeekerController {
     private final JobSeekerService jobSeekerService;
 
     @PostMapping
-    public ApiResponse<UserResponse> create(@RequestBody JobSeekerRequest request) {
-        return ApiResponse.<UserResponse>builder()
+    public ApiResponse<UserCreationResponse> create(@RequestBody JobSeekerRequest request) throws JOSEException {
+        return ApiResponse.<UserCreationResponse>builder()
                 .result(jobSeekerService.create(request))
                 .build();
     }
