@@ -73,4 +73,11 @@ public class AuthenticationController {
                 .message("Your password has been changed!")
                 .build();
     }
+
+    @PostMapping("/refreshToken")
+    ApiResponse<RefreshTokenResponse> refreshToke(@RequestBody RefreshTokenRequest request) throws ParseException, JOSEException {
+        return ApiResponse.<RefreshTokenResponse>builder()
+                .result(authenticationService.refreshToken(request))
+                .build();
+    }
 }
