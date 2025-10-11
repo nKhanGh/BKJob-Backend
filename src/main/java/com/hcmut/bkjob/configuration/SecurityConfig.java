@@ -35,7 +35,9 @@ public class SecurityConfig {
             "/auth/forgot-password",
             "/auth/reset-password",
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
-            "/addresses/**"
+            "/addresses/**",
+            "/jobs/**",
+            "/industries/**",
     };
 
     @Bean
