@@ -53,6 +53,7 @@ public class RecruiterServiceImpl implements RecruiterService {
                         .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
         user.setType(UserType.RECRUITER);
         user.setStatus(UserStatus.ACTIVE);
+        user.setAvatarUrl("https://cdn-new.topcv.vn/unsafe/https://static.topcv.vn/v4/image/normal-company/logo_default.png");
 
         Recruiter recruiter = Recruiter.builder()
                 .user(user) // gắn user
