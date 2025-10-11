@@ -3,10 +3,15 @@ package com.hcmut.bkjob.mapper;
 import com.hcmut.bkjob.dto.request.IndustryRequest;
 import com.hcmut.bkjob.dto.response.IndustryResponse;
 import com.hcmut.bkjob.entity.Industry;
+import com.hcmut.bkjob.repository.JobRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class IndustryMapper {
+    private final JobRepository jobRepository;
+
     public IndustryResponse toResponse(Industry industry) {
         return IndustryResponse.builder()
                 .id(industry.getId())
@@ -14,6 +19,7 @@ public class IndustryMapper {
                 .description(industry.getDescription())
                 .iconUrl(industry.getIconUrl())
                 .isActive(industry.isActive())
+                .jobCount(jobRepository.countByIndustryId(industry.getId()))
                 .build();
     }
 
