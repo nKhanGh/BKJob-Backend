@@ -15,4 +15,5 @@ import java.util.UUID;
 public interface JobRepository extends JpaRepository<Job, UUID> {
     Page<Job> findByIndustryId(UUID industryId, Pageable pageable);
     List<Job> findByStatusAndApplicationDeadlineAfter(JobStatus status, LocalDate deadline);
+    Integer countByIndustryId(UUID industryId);
 }
