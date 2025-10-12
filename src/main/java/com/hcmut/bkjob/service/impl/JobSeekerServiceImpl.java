@@ -1,9 +1,11 @@
 package com.hcmut.bkjob.service.impl;
 
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
 import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserCreationResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
+import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.FolderName;
@@ -12,23 +14,32 @@ import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobSeekerMapper;
+import com.hcmut.bkjob.mapper.PageMapper;
 import com.hcmut.bkjob.mapper.UserMapper;
+import com.hcmut.bkjob.repository.JobRepository;
 import com.hcmut.bkjob.repository.JobSeekerRepository;
+import com.hcmut.bkjob.repository.JobViewRepository;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.JobSeekerService;
 import com.hcmut.bkjob.service.JwtService;
 import com.hcmut.bkjob.service.S3Service;
+import com.hcmut.bkjob.service.UserService;
 import com.nimbusds.jose.JOSEException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.security.access.prepost.PostAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -42,6 +53,10 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     private final S3Service s3Service;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final JwtService jwtService;
+    private final PageMapper pageMapper;
+    private final JobRepository jobRepository;
+    private final UserService userService;
+    private final JobViewRepository jobViewRepository;
 
     @Override
     public UserCreationResponse create(JobSeekerRequest request) throws JOSEException {
@@ -112,4 +127,99 @@ public class JobSeekerServiceImpl implements JobSeekerService {
         userRepository.save(user);
         return userMapper.toResponse(user);
     }
+
+    @Override
+    public PageResponse<UserResponse> getRecommendationJobSeekers(int page, int size) {
+        UserResponse currentUser = userService.getMyInfo();
+
+        // Lấy tất cả jobSeekers và jobs để tính điểm
+        List<JobSeeker> allJobSeekers = jobSeekerRepository.findAll();
+        List<Job> allJobs = jobRepository.findByRecruiter_UserId(currentUser.getId());
+
+        // Tính điểm nổi bật cho từng JobSeeker
+        List<JobSeekerScore> scoredSeekers = allJobSeekers.stream()
+                .map(js -> new JobSeekerScore(js, computeHighlightScore(js, allJobs)))
+                .sorted(Comparator.comparingDouble(JobSeekerScore::score).reversed())
+                .toList();
+
+        // Áp dụng phân trang thủ công
+        int start = page * size;
+        int end = Math.min(start + size, scoredSeekers.size());
+        List<JobSeekerScore> pageContent = scoredSeekers.subList(start, end);
+
+        // Map sang UserResponse
+        List<UserResponse> userResponses = pageContent.stream()
+                .map(item -> userMapper.toResponse(item.jobSeeker().getUser()))
+                .toList();
+
+        return pageMapper.toPageResponse(userResponses, page, size, scoredSeekers.size());
+    }
+
+    private record JobSeekerScore(JobSeeker jobSeeker, double score) {}
+
+    private double computeHighlightScore(JobSeeker js, List<Job> allJobs) {
+        double score = 0;
+
+        score += recruiterViewScore(js, allJobs) * 0.25;
+        score += experienceScore(js) * 0.25;
+        score += skillDemandScore(js, allJobs) * 0.3;
+        score += (js.getCv() != null ? 1.0 : 0.0) * 0.1;
+
+        if (js.getUser() != null && js.getUser().getUpdatedAt() != null) {
+            score += recencyScore(js.getUser().getUpdatedAt()) * 0.1;
+        }
+
+        return score;
+    }
+
+    private double recruiterViewScore(JobSeeker js, List<Job> recruiterJobs) {
+        // Lấy danh sách jobId của recruiter hiện tại
+        List<UUID> recruiterJobIds = recruiterJobs.stream()
+                .map(Job::getId)
+                .toList();
+
+        if (recruiterJobIds.isEmpty()) return 0;
+
+        // Đếm số lần jobSeeker này đã xem job của recruiter
+        long views = jobViewRepository.countByUserIdAndJobIdIn(js.getUserId(), recruiterJobIds);
+
+        // Chuẩn hóa về [0,1] (ví dụ: 5 lượt xem = max điểm)
+        return Math.min(1.0, views / 10.0);
+    }
+
+    private double experienceScore(JobSeeker js) {
+        int y = js.getYearExperience();
+        if (y >= 10) return 1.0;
+        if (y >= 7) return 0.8;
+        if (y >= 5) return 0.6;
+        if (y >= 3) return 0.4;
+        return 0.2;
+    }
+
+    private double skillDemandScore(JobSeeker js, List<Job> allJobs) {
+        if (js.getSkill() == null) return 0;
+
+        var skills = Arrays.stream(js.getSkill().toLowerCase().split(","))
+                .map(String::trim)
+                .collect(Collectors.toSet());
+
+        long total = allJobs.size();
+        if (total == 0) return 0;
+
+        long matched = allJobs.stream()
+                .filter(j -> j.getSkillRequired() != null &&
+                        skills.stream().anyMatch(s -> j.getSkillRequired().toLowerCase().contains(s)))
+                .count();
+
+        return (double) matched / total;
+    }
+
+    private double recencyScore(Instant updatedAt) {
+        long days = ChronoUnit.DAYS.between(updatedAt, Instant.now());
+        if (days <= 7) return 1.0;
+        if (days <= 30) return 0.8;
+        if (days <= 90) return 0.5;
+        return 0.2;
+    }
+
 }
