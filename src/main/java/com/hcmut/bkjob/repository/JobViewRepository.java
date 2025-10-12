@@ -28,4 +28,6 @@ public interface JobViewRepository extends JpaRepository<JobView, UUID> {
     List<Object[]> countViewsByDate(@Param("fromDate") Instant fromDate);
 
     Integer countAllByJobId(UUID jobId);
+
+    Long countByUserIdAndJobIdIn(UUID userId, List<UUID> jobIds);
 }

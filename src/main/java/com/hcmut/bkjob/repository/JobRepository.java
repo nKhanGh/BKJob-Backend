@@ -16,4 +16,5 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
     Page<Job> findByIndustryId(UUID industryId, Pageable pageable);
     List<Job> findByStatusAndApplicationDeadlineAfter(JobStatus status, LocalDate deadline);
     Integer countByIndustryId(UUID industryId);
+    List<Job> findByRecruiter_UserId(UUID recruiterId);
 }
