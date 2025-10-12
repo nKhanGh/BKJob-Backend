@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.service;
 
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
 import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserCreationResponse;
@@ -13,4 +14,6 @@ import java.util.UUID;
 public interface JobSeekerService {
     UserCreationResponse create(JobSeekerRequest request) throws JOSEException;
     UserResponse update(UUID userId, JobSeekerUpdateRequest request, MultipartFile cv, MultipartFile avatar) throws IOException;
+
+    PageResponse<UserResponse> getRecommendationJobSeekers(int page, int size);
 }
