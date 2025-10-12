@@ -4,6 +4,8 @@ import com.hcmut.bkjob.dto.PageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 public class PageMapper {
     public <T> PageResponse<T> toPageResponse(Page<T> page) {
@@ -14,5 +16,10 @@ public class PageMapper {
                 .totalElements(page.getTotalElements())
                 .totalPages(page.getTotalPages())
                 .build();
+    }
+
+    public <T> PageResponse<T> toPageResponse(List<T> content, int page, int size, long totalElements) {
+        int totalPages = (int) Math.ceil((double) totalElements / size);
+        return new PageResponse<>(content, page, size, totalElements, totalPages);
     }
 }

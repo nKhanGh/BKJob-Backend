@@ -1,6 +1,7 @@
 package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
 import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserCreationResponse;
@@ -41,6 +42,15 @@ public class JobSeekerController {
             ) throws IOException {
         return ApiResponse.<UserResponse>builder()
                 .result(jobSeekerService.update(userId, request, cv, avatar))
+                .build();
+    }
+
+    @GetMapping("/recommendations")
+    public ApiResponse<PageResponse<UserResponse>> getRecommendationJobSeekers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.<PageResponse<UserResponse>>builder()
+                .result(jobSeekerService.getRecommendationJobSeekers(page, size))
                 .build();
     }
 }
