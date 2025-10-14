@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -16,7 +17,7 @@ public class JobResponse {
     private UUID id;
     private String title;
     private String description;
-    private String requirements;
+    private List<String> requirements;
     private String benefits;
     private Double salaryMin;
     private Double salaryMax;
@@ -25,7 +26,7 @@ public class JobResponse {
     private Experience experienceRequired;
     private int yearExperienceRequired;
     private String educationRequired;
-    private String skillRequired;
+    private List<String> skillRequired;
     private JobStatus status;
     private LocalDate applicationDeadline;
     private Integer viewCount;
