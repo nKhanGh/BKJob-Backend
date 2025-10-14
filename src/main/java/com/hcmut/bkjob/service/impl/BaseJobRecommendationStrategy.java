@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
@@ -110,8 +111,8 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
         if(Math.abs(j1.getYearExperienceRequired() - j2.getYearExperienceRequired()) <= 2.0)
             score++;
         if(j1.getSkillRequired() != null && j2.getSkillRequired() != null){
-            Set<String> j1Required = extractSkills(j1.getSkillRequired());
-            Set<String> j2Required = extractSkills(j2.getSkillRequired());
+            Set<String> j1Required = new HashSet<>(j1.getSkillRequired());
+            Set<String> j2Required = new HashSet<>(j2.getSkillRequired());
             j1Required.retainAll(j2Required);
             if(!j1Required.isEmpty())
                 score++;
@@ -126,11 +127,11 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
         return score / criteria;
     }
 
-    private double calculateSkillMatch(String jobSeekerSkill, String requireSkill){
+    private double calculateSkillMatch(String jobSeekerSkill, List<String> requireSkill){
         if(jobSeekerSkill == null || requireSkill == null) return 0;
 
         Set<String> seekerSkills = extractSkills(jobSeekerSkill);
-        Set<String> requireSkills = extractSkills(requireSkill);
+        Set<String> requireSkills = new HashSet<>(requireSkill);
 
         if(requireSkills.isEmpty()) return 0.5;
         long matchCount = seekerSkills.stream().filter(requireSkills::contains).count();

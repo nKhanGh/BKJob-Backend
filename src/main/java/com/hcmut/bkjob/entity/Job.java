@@ -25,7 +25,7 @@ public class   Job extends BaseEntity {
 
     private String title;
     private String description;
-    private String requirements;
+    private List<String> requirements;
     private String benefits;
 
     private Double salaryMin;
@@ -43,7 +43,7 @@ public class   Job extends BaseEntity {
 
     private String educationRequired;
 
-    private String skillRequired;
+    private List<String> skillRequired;
 
     @Enumerated(EnumType.STRING)
     private JobStatus status; // OPEN, CLOSED
