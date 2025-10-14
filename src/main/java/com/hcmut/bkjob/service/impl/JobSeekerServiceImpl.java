@@ -208,7 +208,7 @@ public class JobSeekerServiceImpl implements JobSeekerService {
 
         long matched = allJobs.stream()
                 .filter(j -> j.getSkillRequired() != null &&
-                        skills.stream().anyMatch(s -> j.getSkillRequired().toLowerCase().contains(s)))
+                        skills.stream().anyMatch(s -> j.getSkillRequired().stream().map(String::toLowerCase).toList().contains(s)))
                 .count();
 
         return (double) matched / total;
