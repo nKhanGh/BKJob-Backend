@@ -258,8 +258,8 @@ public class JobServiceImpl implements JobService {
     public JobResponse updateJob(UUID id, JobRequest request) {
         Job job = jobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
-
-        Recruiter recruiter = recruiterRepository.findById(request.getRecruiterId())
+        UUID userId = userService.getMyInfo().getId();
+        Recruiter recruiter = recruiterRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.RECRUITER_NOT_FOUND));
         Industry industry = industryRepository.findById(request.getIndustryId())
                 .orElseThrow(() -> new AppException(ErrorCode.INDUSTRY_NOT_FOUND));

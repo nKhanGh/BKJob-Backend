@@ -7,13 +7,14 @@ import com.hcmut.bkjob.enums.WorkLocation;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Data
 public class JobRequest {
     private String title;
     private String description;
-    private String requirements;
+    private List<String> requirements;
     private String benefits;
     private Double salaryMin;
     private Double salaryMax;
@@ -22,11 +23,10 @@ public class JobRequest {
     private Experience experienceRequired;
     private int yearExperienceRequired;
     private String educationRequired;
-    private String skillRequired;
+    private List<String> skillRequired;
     private JobStatus status;
     private LocalDate applicationDeadline;
 
-    private UUID recruiterId;
     private UUID industryId;
     private UUID addressId;
 }
