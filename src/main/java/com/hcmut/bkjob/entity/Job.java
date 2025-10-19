@@ -4,6 +4,7 @@ import com.hcmut.bkjob.enums.Experience;
 import com.hcmut.bkjob.enums.JobStatus;
 import com.hcmut.bkjob.enums.JobType;
 import com.hcmut.bkjob.enums.WorkLocation;
+import com.hcmut.bkjob.utils.StringListConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -25,7 +26,11 @@ public class   Job extends BaseEntity {
 
     private String title;
     private String description;
+
+    @Convert(converter = StringListConverter.class)
+    @Column(columnDefinition = "LONGTEXT")
     private List<String> requirements;
+
     private String benefits;
 
     private Double salaryMin;
@@ -43,6 +48,8 @@ public class   Job extends BaseEntity {
 
     private String educationRequired;
 
+    @Convert(converter = StringListConverter.class)
+    @Column(columnDefinition = "LONGTEXT")
     private List<String> skillRequired;
 
     @Enumerated(EnumType.STRING)
