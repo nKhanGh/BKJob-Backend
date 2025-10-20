@@ -54,8 +54,12 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
                 .sorted((j1, j2) -> Double.compare(calculateScore(jobSeeker, j2), calculateScore(jobSeeker, j1)))
                 .map(jobMapper::toResponse)
                 .toList();
-        log.info("size: {}", a.size());
-        return a;
+        int fromIndex = page * size;
+        int toIndex = Math.min(fromIndex + size, a.size());
+        if (fromIndex >= a.size()) {
+            return List.of();
+        }
+        return a.subList(fromIndex, toIndex);
     }
 
     private boolean hasAppliedOrSaved(JobSeeker jobSeeker, Job job){
