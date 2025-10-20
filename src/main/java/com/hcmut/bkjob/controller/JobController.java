@@ -93,11 +93,11 @@ public class JobController {
     }
 
     @GetMapping("/recommendation")
-    ApiResponse<List<JobResponse>> recommendationJobs(
+    ApiResponse<PageResponse<JobResponse>> recommendationJobs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        return ApiResponse.<List<JobResponse>>builder()
+        return ApiResponse.<PageResponse<JobResponse>>builder()
                 .result(jobRecommendationStrategy.recommend(page, size))
                 .build();
     }
