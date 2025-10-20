@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.service.impl;
 
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.*;
 import com.hcmut.bkjob.enums.Experience;
@@ -7,6 +8,7 @@ import com.hcmut.bkjob.enums.JobStatus;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobMapper;
+import com.hcmut.bkjob.mapper.PageMapper;
 import com.hcmut.bkjob.repository.*;
 import com.hcmut.bkjob.service.JobRecommendationStrategy;
 import lombok.AccessLevel;
@@ -39,9 +41,10 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
     ApplicationRepository applicationRepository;
     SavedJobRepository savedJobRepository;
     JobMapper jobMapper;
+    PageMapper pageMapper;
 
     @Override
-    public List<JobResponse> recommend(int page, int size) {
+    public PageResponse<JobResponse> recommend(int page, int size) {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         JobSeeker jobSeeker = user.getJobSeeker();
@@ -56,10 +59,10 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
                 .toList();
         int fromIndex = page * size;
         int toIndex = Math.min(fromIndex + size, a.size());
-        if (fromIndex >= a.size()) {
-            return List.of();
+        if (fromIndex > toIndex) {
+            return pageMapper.toPageResponse(List.of(), page, size, a.size());
         }
-        return a.subList(fromIndex, toIndex);
+        return pageMapper.toPageResponse(a.subList(fromIndex, toIndex), page, size, a.size());
     }
 
     private boolean hasAppliedOrSaved(JobSeeker jobSeeker, Job job){
