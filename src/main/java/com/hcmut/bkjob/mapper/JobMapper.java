@@ -86,7 +86,7 @@ public class JobMapper {
 
     public JobDocument toDocument(Job job) {
         return JobDocument.builder()
-                .id(job.getId())
+                .id(job.getId().toString())
                 .title(job.getTitle())
                 .companyName(job.getRecruiter().getCompanyName())
                 .salaryMin(job.getSalaryMin())
