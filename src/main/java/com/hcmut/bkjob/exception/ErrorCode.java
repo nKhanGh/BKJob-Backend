@@ -36,6 +36,7 @@ public enum ErrorCode {
     JOB_SEEKER_NOT_FOUND(400, "Job seeker not found", HttpStatus.BAD_REQUEST),
     APPLICATION_NOT_FOUND(400, "Application not found", HttpStatus.BAD_REQUEST),
     FILE_NOT_FOUND(400, "File not found", HttpStatus.BAD_REQUEST),
+    DASHBOARD_TIME_TYPE_NOT_VALID(400, "Dashboard time type not valid", HttpStatus.BAD_REQUEST),
     ;
 
     int code;
