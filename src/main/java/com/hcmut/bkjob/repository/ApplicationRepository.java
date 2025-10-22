@@ -1,6 +1,8 @@
 package com.hcmut.bkjob.repository;
 
 import com.hcmut.bkjob.entity.Application;
+import com.hcmut.bkjob.enums.ApplicationStatus;
+import com.hcmut.bkjob.enums.UserStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +27,17 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
             "GROUP BY apply.job.id " +
             "ORDER BY applyCount DESC")
     List<Object[]> getTopAppliedJobs(Instant fromDate, Pageable pageable);
+
+    @Query("""
+        SELECT apply.job.industry.name, COUNT(apply) as applyCount
+        FROM Application apply
+        WHERE apply.createdAt >= :fromDate
+        GROUP BY apply.job.industry.id, apply.job.industry.name
+    """)
+    List<Object[]> getTopAppliedIndustries(Instant fromDate, Pageable pageable);
+
+
+    long countByStatusAndCreatedAtBefore(ApplicationStatus status, Instant createdAt);
+    long countByCreatedAtAfter(Instant createdAt);
+    long countByUpdatedAtAfterAndStatus(Instant updatedAtAfter, ApplicationStatus status);
 }

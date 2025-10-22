@@ -2,14 +2,17 @@ package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.PageResponse;
+import com.hcmut.bkjob.dto.request.ApplicationRequest;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.enums.ApplicationStatus;
 import com.hcmut.bkjob.service.ApplicationService;
 import com.hcmut.bkjob.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -18,6 +21,7 @@ import java.util.UUID;
 public class ApplicationController {
     private final ApplicationService applicationService;
     private final UserService userService;
+    private final RestClient.Builder builder;
 
     @PostMapping("/jobs/{jobId}")
     public ApiResponse<ApplicationResponse> applyJob(
@@ -30,6 +34,18 @@ public class ApplicationController {
 
         return ApiResponse.<ApplicationResponse>builder()
                 .result(applicationService.applyJob(jobId, jobSeekerId, coverLetter, cvFile))
+                .message("Application submitted successfully!")
+                .build();
+    }
+
+    @PostMapping("/applyList")
+    public ApiResponse<List<ApplicationResponse>> applyListJob(
+            @RequestBody List<ApplicationRequest> request
+            ) {
+        UUID jobSeekerId = userService.getMyInfo().getId();
+
+        return ApiResponse.<List<ApplicationResponse>>builder()
+                .result(request.stream().map(r -> applicationService.applyJob(r.getJobId(), jobSeekerId, r.getCoverLetter(), null)).toList())
                 .message("Application submitted successfully!")
                 .build();
     }
@@ -75,5 +91,17 @@ public class ApplicationController {
                 .result(applicationService.getAllByJobSeeker(jobSeekerId, page, size))
                 .build();
     }
+
+    @GetMapping
+    public ApiResponse<PageResponse<ApplicationResponse>> getAllByJob(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ){
+        return ApiResponse.<PageResponse<ApplicationResponse>>builder()
+                .result(applicationService.getAll(page, size))
+                .build();
+
+    }
+
 
 }
