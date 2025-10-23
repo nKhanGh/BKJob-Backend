@@ -11,4 +11,5 @@ public interface DashboardService {
     List<DashboardIndustry> getDashboardIndustry(DashboardTimeType timeType);
     DashboardApplicationResponse getDashboardApplication(DashboardTimeType timeType);
     List<DashboardJob> getDashboardJob(DashboardTimeType timeType);
+    List<DashboardCompany> getDashboardCompany(DashboardTimeType timeType, int page, int size);
 }

@@ -69,4 +69,16 @@ public class DashboardController {
                 .message("Dashboard jobs")
                 .build();
     }
+
+    @GetMapping("/companies")
+    public ApiResponse<List<DashboardCompany>> getCompanies(
+            @RequestParam DashboardTimeType timeType,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ){
+        return ApiResponse.<List<DashboardCompany>>builder()
+                .result(dashboardService.getDashboardCompany(timeType, page, size))
+                .message("Dashboard companies")
+                .build();
+    }
 }
