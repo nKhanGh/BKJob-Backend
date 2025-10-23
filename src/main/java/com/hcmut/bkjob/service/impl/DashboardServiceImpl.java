@@ -1,9 +1,11 @@
 package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.response.*;
+import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.*;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
+import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import com.hcmut.bkjob.repository.JobRepository;
 import com.hcmut.bkjob.repository.RecruiterRepository;
@@ -12,6 +14,9 @@ import com.hcmut.bkjob.service.ApplicationService;
 import com.hcmut.bkjob.service.DashboardService;
 import com.hcmut.bkjob.service.JobViewService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -19,9 +24,11 @@ import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DashboardServiceImpl implements DashboardService {
 
     private final JobRepository jobRepository;
@@ -30,6 +37,7 @@ public class DashboardServiceImpl implements DashboardService {
     private final ApplicationRepository applicationRepository;
     private final ApplicationService applicationService;
     private final JobViewService jobViewService;
+    private final UserMapper userMapper;
 
     @Override
     public DashboardStatsResponse getDashboardStats(int days) {
@@ -41,7 +49,6 @@ public class DashboardServiceImpl implements DashboardService {
         List<JobResponse> topViewedJobs = jobViewService.getTopViewedJobs(days, 5);
         List<JobResponse> topAppliedJobs = applicationService.getTopAppliedJobs(days, 5);
 
-        // query jobViewsOverTime từ JobViewRepository, group by date
         List<JobViewChartResponse> jobViewsOverTime = jobViewService.countViewsByDate(days);
 
         return DashboardStatsResponse.builder()
@@ -58,6 +65,10 @@ public class DashboardServiceImpl implements DashboardService {
     private double calculatePercentChange(long current, long previous){
         if (previous == 0) return 0;
         return ((double)(current - previous) / previous * 100);
+    }
+    private double calculateRatio(long par, long sum){
+        if (sum == 0) return 0;
+        return ((double) par / sum * 100);
     }
 
     @Override
@@ -127,9 +138,10 @@ public class DashboardServiceImpl implements DashboardService {
         long rejectedTotal = applicationRepository.countByUpdatedAtAfterAndStatus(date, ApplicationStatus.REJECTED);
         long pendingTotal = applicationRepository.countByUpdatedAtAfterAndStatus(date, ApplicationStatus.PENDING);
         long sum =  acceptTotal + rejectedTotal + pendingTotal;
-        long acceptPercent = acceptTotal / sum;
-        long rejectedPercent = rejectedTotal / sum;
-        long pendingPercent = pendingTotal / sum;
+
+        double acceptPercent = calculateRatio(acceptTotal, sum);
+        double rejectedPercent = calculateRatio(rejectedTotal, sum);
+        double pendingPercent = calculateRatio(pendingTotal, sum);
         return DashboardApplicationResponse.builder()
                 .acceptPercent(acceptPercent)
                 .acceptTotal(acceptTotal)
@@ -173,5 +185,47 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         return response;
+    }
+
+    @Override
+    public List<DashboardCompany> getDashboardCompany(DashboardTimeType timeType, int page, int size) {
+        Instant betweenDate;
+        Instant firstDate;
+        if(timeType == DashboardTimeType.WEEK) {
+            betweenDate = Instant.now().minus(7, ChronoUnit.DAYS);
+            firstDate = Instant.now().minus(14, ChronoUnit.DAYS);
+        }
+        else if (timeType == DashboardTimeType.MONTH){
+            betweenDate = Instant.now().minus(30, ChronoUnit.DAYS);
+            firstDate = Instant.now().minus(60, ChronoUnit.DAYS);
+        }
+
+        else throw new AppException(ErrorCode.DASHBOARD_TIME_TYPE_NOT_VALID);
+        Pageable pageable = PageRequest.of(page, size);
+        List<Object[]> response = applicationRepository.getTopAppliedCompany(betweenDate, Instant.now(),  pageable);
+        List<User> users = response.stream().map(r -> userRepository.findById((UUID) r[0])
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND))).toList();
+        List<DashboardCompany> res = new ArrayList<>();
+        for(int i = 0; i < users.size(); i++){
+            User user = users.get(i);
+            DashboardCompany companyResponse = DashboardCompany.builder()
+                    .district(user.getRecruiter().getAddress().getDistrict())
+                    .province(user.getRecruiter().getAddress().getProvince())
+                    .applyCount((long) response.get(i)[1])
+                    .avatarUrl(user.getAvatarUrl())
+                    .companyName(user.getRecruiter().getCompanyName())
+                    .userId(user.getId())
+                    .applyRatio(
+                            calculatePercentChange(
+                                    (long) response.get(i)[1],
+                                    applicationRepository.countByIdAndCreatedAtBetween(user.getId(), firstDate, betweenDate)
+                            )
+                    )
+                    .build();
+            res.add(companyResponse);
+
+        }
+
+        return res;
     }
 }
