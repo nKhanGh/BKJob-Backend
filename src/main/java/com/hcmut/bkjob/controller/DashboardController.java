@@ -3,6 +3,7 @@ package com.hcmut.bkjob.controller;
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.response.*;
 import com.hcmut.bkjob.entity.Application;
+import com.hcmut.bkjob.enums.DashboardScope;
 import com.hcmut.bkjob.enums.DashboardTimeType;
 import com.hcmut.bkjob.service.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -32,10 +33,16 @@ public class DashboardController {
 
     @GetMapping("/statistics")
     public ApiResponse<DashboardStatisticResponse> getStatistics(
-            @RequestParam DashboardTimeType timeType
+            @RequestParam DashboardTimeType timeType,
+            @RequestParam(required = false) DashboardScope scope
             ){
+        if (scope == null) {
+            scope = DashboardScope.GENERAL;
+        }
         return ApiResponse.<DashboardStatisticResponse>builder()
-                .result(dashboardService.getStatistics(timeType))
+                .result(scope == DashboardScope.GENERAL ? dashboardService.getGeneralStatistics(timeType)
+                        : dashboardService.getCompanyStatistics(timeType)
+                        )
                 .message("Dashboard statistics")
                 .build();
     }
@@ -52,20 +59,32 @@ public class DashboardController {
 
     @GetMapping("/applications")
     public ApiResponse<DashboardApplicationResponse> getApplications(
-            @RequestParam DashboardTimeType timeType
+            @RequestParam DashboardTimeType timeType,
+            @RequestParam(required = false) DashboardScope scope
     ) {
+        if (scope == null) {
+            scope = DashboardScope.GENERAL;
+        }
         return ApiResponse.<DashboardApplicationResponse>builder()
-                .result(dashboardService.getDashboardApplication(timeType))
+                .result(scope == DashboardScope.GENERAL ? dashboardService.getGeneralDashboardApplication(timeType)
+                    : dashboardService.getCompanyDashboardApplication(timeType)
+                )
                 .message("Dashboard applications")
                 .build();
     }
 
     @GetMapping("/jobs")
     public ApiResponse<List<DashboardJob>> getJobs(
-            @RequestParam DashboardTimeType timeType
+            @RequestParam DashboardTimeType timeType,
+            @RequestParam(required = false) DashboardScope scope
     ) {
+        if (scope == null) {
+            scope = DashboardScope.GENERAL;
+        }
         return ApiResponse.<List<DashboardJob>>builder()
-                .result(dashboardService.getDashboardJob(timeType))
+                .result(scope == DashboardScope.GENERAL ? dashboardService.getGeneralDashboardJob(timeType)
+                        : dashboardService.getCompanyDashboardJob(timeType)
+                        )
                 .message("Dashboard jobs")
                 .build();
     }
