@@ -13,6 +13,7 @@ import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.ApplicationService;
 import com.hcmut.bkjob.service.DashboardService;
 import com.hcmut.bkjob.service.JobViewService;
+import com.hcmut.bkjob.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -38,6 +39,7 @@ public class DashboardServiceImpl implements DashboardService {
     private final ApplicationService applicationService;
     private final JobViewService jobViewService;
     private final UserMapper userMapper;
+    private final UserService userService;
 
     @Override
     public DashboardStatsResponse getDashboardStats(int days) {
@@ -72,35 +74,47 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
-    public DashboardStatisticResponse getStatistics(DashboardTimeType timeType) {
-        LocalDate date1;
-        Instant date2;
-        if (timeType == DashboardTimeType.MONTH) {
-            date1 = LocalDate.now().minusMonths(1);
-            date2 = Instant.now().minus(30, ChronoUnit.DAYS);
-        } else if (timeType == DashboardTimeType.WEEK){
-            date1 = LocalDate.now().minusWeeks(1);
-            date2 = Instant.now().minus(7, ChronoUnit.DAYS);
-        } else throw new AppException(ErrorCode.DASHBOARD_TIME_TYPE_NOT_VALID);
-        long totalJobs = jobRepository.countByStatusAndApplicationDeadlineAfter(JobStatus.ACTIVE, LocalDate.now());
-        long preTotalJobs = jobRepository.countByStatusAndApplicationDeadlineAfter(JobStatus.ACTIVE, date1);
-        double jobRatio = calculatePercentChange(totalJobs, preTotalJobs);
+    public DashboardStatisticResponse getGeneralStatistics(DashboardTimeType timeType) {
+        int step = (timeType == DashboardTimeType.WEEK) ? 7 : 30;
+        Instant now = Instant.now();
+        Instant currentStart = now.minus(step, ChronoUnit.DAYS);
+        Instant previousStart = currentStart.minus(step, ChronoUnit.DAYS);
 
-        long totalUsers = userRepository.countByTypeAndCreatedAtBeforeAndStatus(UserType.JOB_SEEKER, Instant.now(), UserStatus.ACTIVE);
-        long preTotalUsers = userRepository.countByTypeAndCreatedAtBeforeAndStatus(UserType.JOB_SEEKER, date2, UserStatus.ACTIVE);
-        double  userRatio = calculatePercentChange(totalUsers, preTotalUsers);
+        // JOBS
+        long totalJobs = jobRepository.count();
+        long schedJobs = jobRepository.countByCreatedAtBetween(currentStart, now);
+        long preJobs = jobRepository.countByCreatedAtBetween(previousStart, currentStart);
+        double jobRatio = calculatePercentChange(schedJobs, preJobs);
 
-        long totalCompanies = userRepository.countByTypeAndCreatedAtBeforeAndStatus(UserType.RECRUITER, Instant.now(), UserStatus.ACTIVE);
-        long preTotalCompany = userRepository.countByTypeAndCreatedAtBeforeAndStatus(UserType.RECRUITER,  date2, UserStatus.ACTIVE);
-        double companyRatio = calculatePercentChange(totalCompanies, preTotalCompany);
+        // USERS
+        long totalUsers = userRepository.countByTypeAndStatus(UserType.JOB_SEEKER, UserStatus.ACTIVE);
+        long schedUsers = userRepository.countByTypeAndCreatedAtBetweenAndStatus(
+                UserType.JOB_SEEKER, currentStart, now, UserStatus.ACTIVE);
+        long preUsers = userRepository.countByTypeAndCreatedAtBetweenAndStatus(
+                UserType.JOB_SEEKER, previousStart, currentStart, UserStatus.ACTIVE);
+        double userRatio = calculatePercentChange(schedUsers, preUsers);
 
-        long totalApplications = applicationRepository.countByStatusAndCreatedAtBefore(ApplicationStatus.PENDING, Instant.now());
-        long preTotalApplication = applicationRepository.countByStatusAndCreatedAtBefore(ApplicationStatus.PENDING, date2);
-        double  applicationRatio = calculatePercentChange(totalApplications, preTotalApplication);
+        // COMPANIES
+        long totalCompanies = userRepository.countByTypeAndStatus(UserType.RECRUITER, UserStatus.ACTIVE);
+        long schedCompanies = userRepository.countByTypeAndCreatedAtBetweenAndStatus(
+                UserType.RECRUITER, currentStart, now, UserStatus.ACTIVE);
+        long preCompany = userRepository.countByTypeAndCreatedAtBetweenAndStatus(
+                UserType.RECRUITER, previousStart, currentStart, UserStatus.ACTIVE);
+        double companyRatio = calculatePercentChange(schedCompanies, preCompany);
+
+        // APPLICATIONS
+        long totalApplications = applicationRepository.count();
+        long schedApplications = applicationRepository.countByCreatedAtBetween(currentStart, now);
+        long preApplications = applicationRepository.countByCreatedAtBetween(previousStart, currentStart);
+        double applicationRatio = calculatePercentChange(schedApplications, preApplications);
 
         return DashboardStatisticResponse.builder()
                 .totalJobs(totalJobs)
                 .jobRatio(jobRatio)
+                .schedJobs(schedJobs)
+                .schedApplications(schedApplications)
+                .schedCompanies(schedCompanies)
+                .schedUsers(schedUsers)
                 .totalUsers(totalUsers)
                 .userRatio(userRatio)
                 .totalCompanies(totalCompanies)
@@ -129,7 +143,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
-    public DashboardApplicationResponse getDashboardApplication(DashboardTimeType timeType) {
+    public DashboardApplicationResponse getGeneralDashboardApplication(DashboardTimeType timeType) {
         Instant date;
         if (timeType == DashboardTimeType.MONTH) date = Instant.now().minus(30, ChronoUnit.DAYS);
         else if (timeType == DashboardTimeType.WEEK) date = Instant.now().minus(7, ChronoUnit.DAYS);
@@ -153,7 +167,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
-    public List<DashboardJob> getDashboardJob(DashboardTimeType timeType) {
+    public List<DashboardJob> getGeneralDashboardJob(DashboardTimeType timeType) {
         Instant endDate = Instant.now();
         int defaultStep = timeType == DashboardTimeType.MONTH ? 30 : 7;
         List<DashboardJob> response = new ArrayList<>();
@@ -227,5 +241,113 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         return res;
+    }
+
+    // ========== COMPANY SCOPE ==========
+
+    @Override
+    public DashboardStatisticResponse getCompanyStatistics(DashboardTimeType timeType) {
+        UUID companyId = getCurrentCompanyId();
+        int step = (timeType == DashboardTimeType.WEEK) ? 7 : 30;
+        Instant now = Instant.now();
+        Instant currentStart = now.minus(step, ChronoUnit.DAYS);
+        Instant previousStart = currentStart.minus(step, ChronoUnit.DAYS);
+
+        // JOBS
+        long totalJobs = jobRepository.countByRecruiter_UserId(companyId);
+        long schedJobs = jobRepository.countByRecruiter_UserIdAndCreatedAtBetween(companyId, currentStart, now);
+        long preJobs = jobRepository.countByRecruiter_UserIdAndCreatedAtBetween(companyId, previousStart, currentStart);
+        double jobRatio = calculatePercentChange(schedJobs, preJobs);
+
+        // APPLICATIONS
+        long totalApplications = applicationRepository.countByJob_Recruiter_UserId(companyId);
+        long schedApplications = applicationRepository.countByJob_Recruiter_UserIdAndCreatedAtBetween(companyId, currentStart, now);
+        long preApplications = applicationRepository.countByJob_Recruiter_UserIdAndCreatedAtBetween(companyId, previousStart, currentStart);
+        double applicationRatio = calculatePercentChange(schedApplications, preApplications);
+
+        return DashboardStatisticResponse.builder()
+                .totalJobs(totalJobs)
+                .jobRatio(jobRatio)
+                .schedJobs(schedJobs)
+                .schedApplications(schedApplications)
+                .schedCompanies(0L)
+                .schedUsers(0L)
+                .totalUsers(0L)
+                .userRatio(0.0)
+                .totalCompanies(0L)
+                .companyRatio(0.0)
+                .totalApplications(totalApplications)
+                .applicationRatio(applicationRatio)
+                .build();
+    }
+
+    @Override
+    public DashboardApplicationResponse getCompanyDashboardApplication(DashboardTimeType timeType) {
+        UUID companyId = getCurrentCompanyId();
+        Instant date;
+        if (timeType == DashboardTimeType.MONTH) date = Instant.now().minus(30, ChronoUnit.DAYS);
+        else if (timeType == DashboardTimeType.WEEK) date = Instant.now().minus(7, ChronoUnit.DAYS);
+        else throw new AppException(ErrorCode.DASHBOARD_TIME_TYPE_NOT_VALID);
+
+        long acceptTotal = applicationRepository.countByJob_Recruiter_UserIdAndUpdatedAtAfterAndStatus(
+                companyId, date, ApplicationStatus.ACCEPTED);
+        long rejectedTotal = applicationRepository.countByJob_Recruiter_UserIdAndUpdatedAtAfterAndStatus(
+                companyId, date, ApplicationStatus.REJECTED);
+        long pendingTotal = applicationRepository.countByJob_Recruiter_UserIdAndUpdatedAtAfterAndStatus(
+                companyId, date, ApplicationStatus.PENDING);
+        long sum = acceptTotal + rejectedTotal + pendingTotal;
+
+        double acceptPercent = calculateRatio(acceptTotal, sum);
+        double rejectedPercent = calculateRatio(rejectedTotal, sum);
+        double pendingPercent = calculateRatio(pendingTotal, sum);
+
+        return DashboardApplicationResponse.builder()
+                .acceptPercent(acceptPercent)
+                .acceptTotal(acceptTotal)
+                .pendingTotal(pendingTotal)
+                .pendingPercent(pendingPercent)
+                .rejectTotal(rejectedTotal)
+                .rejectPercent(rejectedPercent)
+                .build();
+    }
+
+    @Override
+    public List<DashboardJob> getCompanyDashboardJob(DashboardTimeType timeType) {
+        UUID companyId = getCurrentCompanyId();
+        Instant endDate = Instant.now();
+        int defaultStep = timeType == DashboardTimeType.MONTH ? 30 : 7;
+        List<DashboardJob> response = new ArrayList<>();
+
+        for (int i = 0; i < 8; i++) {
+            ZonedDateTime zdt = endDate.atZone(ZoneId.systemDefault());
+            int step = defaultStep;
+
+            if (i == 0 && timeType == DashboardTimeType.MONTH && zdt.getDayOfMonth() != 1) {
+                step = zdt.getDayOfMonth();
+            }
+
+            Instant startDate = endDate.minus(step, ChronoUnit.DAYS);
+            long count = jobRepository.countByRecruiter_UserIdAndCreatedAtBetween(companyId, startDate, endDate);
+
+            String label = timeType == DashboardTimeType.MONTH
+                    ? endDate.atZone(ZoneId.systemDefault()).getMonth().toString()
+                    : startDate.atZone(ZoneId.systemDefault()).getDayOfMonth() + "/"
+                    + startDate.atZone(ZoneId.systemDefault()).getMonth().toString()
+                    + " - " + endDate.atZone(ZoneId.systemDefault()).getDayOfMonth()
+                    + "/" + endDate.atZone(ZoneId.systemDefault()).getMonth().toString();
+
+            response.add(DashboardJob.builder()
+                    .name(label)
+                    .count(count)
+                    .build());
+
+            endDate = startDate;
+        }
+
+        return response;
+    }
+
+    private UUID getCurrentCompanyId() {
+       return userService.getMyInfo().getId();
     }
 }

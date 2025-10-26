@@ -14,7 +14,8 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(String email);
     void deleteByStatusAndCreatedAtBefore(UserStatus status, Instant createdAt);
-    boolean existsByEmail(String email);
-    boolean existsByPhoneNumber(String phone);
     long countByTypeAndCreatedAtBeforeAndStatus(UserType type, Instant createdAtBefore, UserStatus status);
+    long countByTypeAndCreatedAtBetweenAndStatus(UserType type, Instant createdAtBefore, Instant createdAtAfter, UserStatus status);
+    long countByTypeAndCreatedAtAfterAndStatus(UserType type, Instant createdAtBefore, UserStatus status);
+    long countByTypeAndStatus(UserType userType, UserStatus status);
 }

@@ -49,5 +49,24 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     long countByCreatedAtAfter(Instant createdAt);
     long countByUpdatedAtAfterAndStatus(Instant updatedAtAfter, ApplicationStatus status);
 
+    long countByCreatedAtBetween(Instant from, Instant to);
+
     long countByIdAndCreatedAtBetween(UUID id, Instant fromDate, Instant toDate);
+
+//    @Query("""
+//        select count (*)
+//        from Application apply
+//        where apply.job.recruiter.userId = :userId
+//    """)
+//    long countByCompanyId(UUID userId);
+    long countByJob_Recruiter_UserId(UUID userId);
+    long countByJob_Recruiter_UserIdAndCreatedAtBetween(UUID userId, Instant fromDate, Instant toDate);
+//    @Query("""
+//    select count(*)
+//    from Application apply
+//    where apply.job.recruiter.userId = :userId and apply.createdAt >= :fromDate and apply.createdAt <= :toDate
+//""")
+//    long countByCompanyIdAndCreatedAtBetween(UUID userId, Instant fromDate, Instant toDate);
+
+    long countByJob_Recruiter_UserIdAndUpdatedAtAfterAndStatus(UUID userId, Instant updatedAt, ApplicationStatus status);
 }
