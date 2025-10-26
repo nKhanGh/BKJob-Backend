@@ -88,8 +88,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         User user = userService.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         String accessToken = jwtService.generateToken(user, true);
+        String refreshToken = jwtService.generateToken(user, false);
         return RefreshTokenResponse.builder()
                 .accessToken(accessToken)
+                .refreshToken(refreshToken)
                 .build();
     }
 
