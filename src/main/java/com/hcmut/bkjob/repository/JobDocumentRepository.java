@@ -5,5 +5,5 @@ import org.springframework.data.elasticsearch.repository.ElasticsearchRepository
 
 import java.util.UUID;
 
-public interface JobDocumentRepository extends ElasticsearchRepository<JobDocument, UUID> {
+public interface JobDocumentRepository extends ElasticsearchRepository<JobDocument, String> {
 }

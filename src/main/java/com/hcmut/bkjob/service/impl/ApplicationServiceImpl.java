@@ -118,9 +118,18 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     @Override
+    public PageResponse<ApplicationResponse> getAll(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<ApplicationResponse> applicationPage = applicationRepository.findAll(pageable).map(applicationMapper::toResponse);
+        return pageMapper.toPageResponse(applicationPage);
+    }
+
+    @Override
     public PageResponse<ApplicationResponse> getAllByRecruiter(UUID recruiterId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<ApplicationResponse> applicationPage = applicationRepository.findAllByJob_Recruiter_UserId(recruiterId, pageable).map(applicationMapper::toResponse);
+        Page<ApplicationResponse> applicationPage = applicationRepository.findAllByJob_Recruiter_UserId(recruiterId, pageable)
+                .map(applicationMapper::toResponse);
+
         return pageMapper.toPageResponse(applicationPage);
     }
 }

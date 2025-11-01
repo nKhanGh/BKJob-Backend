@@ -20,7 +20,7 @@ import java.util.UUID;
 @Document(indexName = "jobs")
 public class JobDocument {
     @Id
-    private UUID id;
+    private String id;
 
     @Field(type = FieldType.Text, name = "title")
     private String title;
