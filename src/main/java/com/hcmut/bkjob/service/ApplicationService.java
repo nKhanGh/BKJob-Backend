@@ -4,6 +4,7 @@ import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.enums.ApplicationStatus;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -23,4 +24,6 @@ public interface ApplicationService {
     PageResponse<ApplicationResponse> getAllByJobSeeker(UUID jobSeekerId, int page, int size);
 
     List<JobResponse> getTopAppliedJobs(int days, int limit);
+
+    PageResponse<ApplicationResponse> getAllByRecruiter(UUID recruiterId, int page, int size);
 }

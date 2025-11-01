@@ -25,4 +25,6 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
             "GROUP BY apply.job.id " +
             "ORDER BY applyCount DESC")
     List<Object[]> getTopAppliedJobs(Instant fromDate, Pageable pageable);
+
+    Page<Application> findAllByJob_Recruiter_UserId(UUID userId, Pageable pageable);
 }

@@ -76,4 +76,25 @@ public class ApplicationController {
                 .build();
     }
 
+    @GetMapping("/recruiter/{recruiterId}")
+    public ApiResponse<PageResponse<ApplicationResponse>> getAllByRecruiterId(
+            @PathVariable UUID recruiterId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ){
+        return ApiResponse.<PageResponse<ApplicationResponse>>builder()
+                .result(applicationService.getAllByRecruiter(recruiterId, page, size))
+                .build();
+    }
+
+    @GetMapping("/recruiter")
+    public ApiResponse<PageResponse<ApplicationResponse>> getAllByRecruiter(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ){
+        UUID recruiterId = userService.getMyInfo().getId();
+        return ApiResponse.<PageResponse<ApplicationResponse>>builder()
+                .result(applicationService.getAllByRecruiter(recruiterId, page, size))
+                .build();
+    }
 }

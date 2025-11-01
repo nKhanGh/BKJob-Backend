@@ -38,6 +38,7 @@ public class SecurityConfig {
             "/addresses/**",
             "/jobs/**",
             "/industries/**",
+            "/dashboard/**"
     };
 
     @Bean
