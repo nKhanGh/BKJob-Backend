@@ -76,6 +76,18 @@ public class ApplicationController {
                 .build();
     }
 
+    @GetMapping
+    public ApiResponse<PageResponse<ApplicationResponse>> getAllByJob(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ){
+        return ApiResponse.<PageResponse<ApplicationResponse>>builder()
+                .result(applicationService.getAll(page, size))
+                .build();
+
+    }
+
+
     @GetMapping("/recruiter/{recruiterId}")
     public ApiResponse<PageResponse<ApplicationResponse>> getAllByRecruiterId(
             @PathVariable UUID recruiterId,

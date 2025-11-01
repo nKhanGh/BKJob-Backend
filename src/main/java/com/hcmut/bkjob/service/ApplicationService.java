@@ -23,6 +23,8 @@ public interface ApplicationService {
 
     PageResponse<ApplicationResponse> getAllByJobSeeker(UUID jobSeekerId, int page, int size);
 
+    PageResponse<ApplicationResponse> getAll(int page, int size);
+
     List<JobResponse> getTopAppliedJobs(int days, int limit);
 
     PageResponse<ApplicationResponse> getAllByRecruiter(UUID recruiterId, int page, int size);

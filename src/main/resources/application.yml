@@ -53,7 +53,7 @@ spring:
 jwt:
   signerKey: ${JWT_SIGNER_KEY}
   accessDuration: 3600
-  refreshDuration: 25200
+  refreshDuration: 43200
 
 email:
   apiKey: ${API_KEY_EMAIL}

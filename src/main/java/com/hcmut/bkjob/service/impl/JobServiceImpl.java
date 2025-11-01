@@ -160,13 +160,17 @@ public class JobServiceImpl implements JobService {
         SearchHits<JobDocument> searchHits = elasticsearchTemplate.search(query, JobDocument.class);
 
         List<UUID> jobIds = searchHits.getSearchHits().stream()
-                .map(hit -> hit.getContent().getId())
+                .map(hit -> UUID.fromString(hit.getContent().getId()))
                 .toList();
 
         List<Job> jobs = jobRepository.findAllById(jobIds);
 
         long totalHits = searchHits.getTotalHits();
-
+        log.info("page: {}", page);
+        log.info("size: {}", jobs.size());
+        log.info("id size: {}",  jobIds.size());
+        log.info("id: {}", jobIds);
+        log.info("joblist: {}", jobs);
         PageResponse<JobResponse> response = PageResponse.<JobResponse>builder()
                 .items(jobs.stream().map(jobMapper::toResponse).toList())
                 .page(page)
@@ -266,17 +270,26 @@ public class JobServiceImpl implements JobService {
         Address address = addressRepository.findById(request.getAddressId())
                 .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
 
+        // Cập nhật entity trong DB
         jobMapper.updateEntity(job, request, recruiter, industry, address);
-        return jobMapper.toResponse(jobRepository.save(job));
+        Job updatedJob = jobRepository.save(job);
+
+        // Cập nhật tương ứng trong Elasticsearch
+        JobDocument updatedDoc = jobMapper.toDocument(updatedJob);
+        jobDocumentRepository.save(updatedDoc);
+
+        return jobMapper.toResponse(updatedJob);
     }
 
     @Override
     public void deleteJob(UUID id) {
         jobRepository.deleteById(id);
+        jobDocumentRepository.deleteById(id.toString());
     }
 
     @Override
     public void migrateAllJobsToElastic() {
+        jobDocumentRepository.deleteAll();
         List<Job> allJobs = jobRepository.findAll();
 
         List<JobDocument> elasticJobs = allJobs.stream()
