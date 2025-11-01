@@ -116,4 +116,11 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .map(jobMapper::toResponse)
                 .toList();
     }
+
+    @Override
+    public PageResponse<ApplicationResponse> getAllByRecruiter(UUID recruiterId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<ApplicationResponse> applicationPage = applicationRepository.findAllByJob_Recruiter_UserId(recruiterId, pageable).map(applicationMapper::toResponse);
+        return pageMapper.toPageResponse(applicationPage);
+    }
 }
