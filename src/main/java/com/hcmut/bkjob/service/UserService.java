@@ -6,6 +6,7 @@ import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.UserStatus;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public interface UserService {
     UserResponse createUser(RegisterRequest request, UserStatus status);
@@ -14,4 +15,7 @@ public interface UserService {
     void deleteUserPendingScheduler();
     void resetPassword(String email, String password);
     void setStatus(String email, UserStatus status);
+    void deleteUser(UUID userId);
+    void restoreUser(UUID userId);
+    UserResponse getUserById(UUID userId);
 }

@@ -37,6 +37,8 @@ public enum ErrorCode {
     APPLICATION_NOT_FOUND(400, "Application not found", HttpStatus.BAD_REQUEST),
     FILE_NOT_FOUND(400, "File not found", HttpStatus.BAD_REQUEST),
     DASHBOARD_TIME_TYPE_NOT_VALID(400, "Dashboard time type not valid", HttpStatus.BAD_REQUEST),
+    REPORT_NOT_FOUND(400, "Report not found", HttpStatus.BAD_REQUEST),
+    ADMIN_ACTION_NOT_FOUND(400, "Admin action not found", HttpStatus.BAD_REQUEST),
     ;
 
     int code;

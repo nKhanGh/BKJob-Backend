@@ -32,4 +32,5 @@ public interface JobService {
     void deleteJob(UUID id);
 
     void migrateAllJobsToElastic();
+
 }
