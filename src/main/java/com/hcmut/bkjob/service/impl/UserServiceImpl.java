@@ -4,6 +4,7 @@ import com.hcmut.bkjob.dto.request.RegisterRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.UserStatus;
+import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.UserMapper;
@@ -14,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -98,5 +101,29 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         user.setStatus(status);
         userRepository.save(user);
+    }
+
+    @Override
+    public void deleteUser(UUID userId) {
+        UserResponse actionUser = getMyInfo();
+        if(actionUser.getType() != UserType.ADMIN || actionUser.getId() != userId)
+            throw new AppException(ErrorCode.UNAUTHORIZATION);
+        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        user.setStatus(UserStatus.INACTIVE);
+        userRepository.save(user);
+    }
+
+    @Override
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public void restoreUser(UUID userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        user.setStatus(UserStatus.ACTIVE);
+        userRepository.save(user);
+    }
+
+    @Override
+    public UserResponse getUserById(UUID userId) {
+        User user =  userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        return userMapper.toResponse(user);
     }
 }
