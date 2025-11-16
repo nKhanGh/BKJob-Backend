@@ -22,4 +22,5 @@ public class JobSeekerUpdateRequest {
      JobSeekerStatus jobStatus;
      String skill;
      String language;
+     String reason;
 }

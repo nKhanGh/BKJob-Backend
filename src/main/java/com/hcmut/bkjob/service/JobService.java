@@ -30,7 +30,8 @@ public interface JobService {
     JobResponse updateJob(UUID id, JobRequest request);
 
     void deleteJob(UUID id);
-
+    void inactiveJob(UUID id);
     void migrateAllJobsToElastic();
+
 
 }

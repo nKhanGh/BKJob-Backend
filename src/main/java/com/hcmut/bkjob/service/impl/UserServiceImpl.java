@@ -3,12 +3,15 @@ package com.hcmut.bkjob.service.impl;
 import com.hcmut.bkjob.dto.request.RegisterRequest;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.User;
+import com.hcmut.bkjob.enums.AdminActionType;
+import com.hcmut.bkjob.enums.ReportType;
 import com.hcmut.bkjob.enums.UserStatus;
 import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.UserRepository;
+import com.hcmut.bkjob.service.UserActionService;
 import com.hcmut.bkjob.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -33,6 +36,7 @@ public class UserServiceImpl implements UserService {
     UserRepository userRepository;
     UserMapper userMapper;
     PasswordEncoder passwordEncoder;
+    UserActionService userActionService;
     @Override
     public UserResponse createUser(RegisterRequest request, UserStatus status) {
         var user = userRepository.findByEmail(request.getEmail());
@@ -104,13 +108,45 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void deleteUser(UUID userId) {
+    public void inactiveUser(UUID userId, String reason) {
         UserResponse actionUser = getMyInfo();
-        if(actionUser.getType() != UserType.ADMIN || actionUser.getId() != userId)
+        boolean isAdmin = actionUser.getType().equals(UserType.ADMIN);
+        boolean isOwner = actionUser.getId().equals(userId);
+        if(!isAdmin && !isOwner)
             throw new AppException(ErrorCode.UNAUTHORIZATION);
         User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        ReportType targetType = getTargetType(user);
         user.setStatus(UserStatus.INACTIVE);
         userRepository.save(user);
+
+        if (isAdmin) {
+            userActionService.logAction(
+                    actionUser.getId(),
+                    userId,
+                    targetType,
+                    AdminActionType.DELETE,
+                    reason,
+                    null
+            );
+        }
+    }
+
+    private static ReportType getTargetType(User user) {
+        ReportType targetType;
+        if (user.getType() == UserType.JOB_SEEKER) {
+            if (user.getJobSeeker() == null)
+                throw new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND);
+            targetType = ReportType.JOB_SEEKER;
+        }
+        else if (user.getType() == UserType.RECRUITER) {
+            if (user.getRecruiter() == null)
+                throw new AppException(ErrorCode.RECRUITER_NOT_FOUND);
+            targetType = ReportType.RECRUITER;
+        }
+        else {
+            throw new AppException(ErrorCode.REPORT_TYPE_NOT_FOUND);
+        }
+        return targetType;
     }
 
     @Override
