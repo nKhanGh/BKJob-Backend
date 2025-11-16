@@ -12,5 +12,5 @@ import java.util.UUID;
 
 public interface RecruiterService {
     UserCreationResponse create(RecruiterRequest request) throws JOSEException;
-    UserResponse update(UUID userId, RecruiterUpdateRequest request, MultipartFile avatar) throws IOException;
+    UserResponse update(UUID userId, RecruiterUpdateRequest request, MultipartFile avatar, boolean adminResetAvatar) throws IOException;
 }

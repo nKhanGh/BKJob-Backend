@@ -26,6 +26,8 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
     long countByRecruiter_UserId(UUID recruiterId);
     long countByRecruiter_UserIdAndCreatedAtBetween(UUID id, Instant createdAtBefore, Instant createdAtAfter);
 
+    List<Job> findAllByTitleContainingIgnoreCase(String title);
+
 
 
 

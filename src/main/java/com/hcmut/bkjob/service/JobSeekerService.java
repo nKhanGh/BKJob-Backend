@@ -13,7 +13,7 @@ import java.util.UUID;
 
 public interface JobSeekerService {
     UserCreationResponse create(JobSeekerRequest request) throws JOSEException;
-    UserResponse update(UUID userId, JobSeekerUpdateRequest request, MultipartFile cv, MultipartFile avatar) throws IOException;
+    UserResponse update(UUID userId, JobSeekerUpdateRequest request, MultipartFile cv, MultipartFile avatar, boolean adminResetAvatar) throws IOException;
 
     PageResponse<UserResponse> getRecommendationJobSeekers(int page, int size);
 }

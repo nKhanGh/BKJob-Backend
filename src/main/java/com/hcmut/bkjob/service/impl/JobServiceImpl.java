@@ -283,6 +283,9 @@ public class JobServiceImpl implements JobService {
 
     @Override
     public void deleteJob(UUID id) {
+        UUID actorId = userService.getMyInfo().getId();
+        if(actorId != id)
+            throw new AppException(ErrorCode.UNAUTHORIZATION);
         jobRepository.deleteById(id);
         jobDocumentRepository.deleteById(id.toString());
     }
@@ -295,5 +298,10 @@ public class JobServiceImpl implements JobService {
         List<JobDocument> elasticJobs = allJobs.stream()
                 .map(jobMapper::toDocument).toList();
         jobDocumentRepository.saveAll(elasticJobs);
+    }
+
+    @Override
+    public void inactiveJob(UUID id) {
+
     }
 }

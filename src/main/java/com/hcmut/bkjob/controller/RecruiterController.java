@@ -32,10 +32,11 @@ public class RecruiterController {
     ApiResponse<UserResponse> update(
             @PathVariable UUID userId,
             @RequestPart(required = false, value = "avatar")MultipartFile avatar,
-            @RequestPart("data")RecruiterUpdateRequest request
+            @RequestPart("data")RecruiterUpdateRequest request,
+            @RequestPart(value = "adminResetAvatar", required = false) boolean adminResetAvatar
             ) throws IOException {
         return ApiResponse.<UserResponse>builder()
-                .result(recruiterService.update(userId, request, avatar))
+                .result(recruiterService.update(userId, request, avatar,  adminResetAvatar))
                 .build();
     }
 }

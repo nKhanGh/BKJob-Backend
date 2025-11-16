@@ -17,4 +17,6 @@ public class AdminActionFilterRequest {
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate toDate;
+
+    String keyword;
 }

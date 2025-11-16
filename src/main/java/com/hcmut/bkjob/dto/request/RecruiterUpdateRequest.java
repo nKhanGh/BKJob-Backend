@@ -15,4 +15,5 @@ public class RecruiterUpdateRequest {
     String companyName;
     UUID addressId;
     String description;
+    String reason;
 }

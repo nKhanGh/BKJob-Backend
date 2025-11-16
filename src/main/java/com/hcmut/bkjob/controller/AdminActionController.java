@@ -2,18 +2,14 @@ package com.hcmut.bkjob.controller;
 
 
 import com.hcmut.bkjob.dto.ApiResponse;
-import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.AdminActionFilterRequest;
 import com.hcmut.bkjob.dto.request.AdminActionRequest;
-import com.hcmut.bkjob.dto.response.AdminActionResponse;
-import com.hcmut.bkjob.entity.AdminAction;
-import com.hcmut.bkjob.exception.AppException;
-import com.hcmut.bkjob.exception.ErrorCode;
-import com.hcmut.bkjob.service.AdminActionService;
+import com.hcmut.bkjob.dto.response.AdminActionDashboardResponse;
+import com.hcmut.bkjob.dto.response.UserActionResponse;
+import com.hcmut.bkjob.service.UserActionService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,40 +20,40 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequestMapping("/admin-action")
 public class AdminActionController {
-    AdminActionService adminActionService;
+    UserActionService userActionService;
 
     @PostMapping
-    public ApiResponse<AdminActionResponse> create(@RequestBody AdminActionRequest request) {
-        return ApiResponse.<AdminActionResponse>builder()
-                .result(adminActionService.create(request))
+    public ApiResponse<UserActionResponse> create(@RequestBody AdminActionRequest request) {
+        return ApiResponse.<UserActionResponse>builder()
+                .result(userActionService.create(request))
                 .message("Create Admin Action Successfully!")
                 .build();
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<AdminActionResponse> getById(@PathVariable  UUID id) {
-        return ApiResponse.<AdminActionResponse>builder()
-                .result(adminActionService.getById(id))
+    public ApiResponse<UserActionResponse> getById(@PathVariable  UUID id) {
+        return ApiResponse.<UserActionResponse>builder()
+                .result(userActionService.getById(id))
                 .message("Get Admin Action Successfully!")
                 .build();
     }
 
     @GetMapping
-    public ApiResponse<List<AdminActionResponse>> getAll() {
-        return ApiResponse.<List<AdminActionResponse>>builder()
-                .result(adminActionService.getAll())
+    public ApiResponse<List<UserActionResponse>> getAll() {
+        return ApiResponse.<List<UserActionResponse>>builder()
+                .result(userActionService.getAll())
                 .message("Get All Admin Action Successfully!")
                 .build();
     }
 
     @GetMapping("/filter")
-    public ApiResponse<PageResponse<AdminActionResponse>> getFilteredActions(
+    public ApiResponse<AdminActionDashboardResponse> getFilteredActions(
             AdminActionFilterRequest filter,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        return ApiResponse.<PageResponse<AdminActionResponse>>builder()
-                .result(adminActionService.getAdminActionsFiltered(filter, page, size))
+        return ApiResponse.<AdminActionDashboardResponse>builder()
+                .result(userActionService.getAdminActionsFiltered(filter, page, size))
                 .build();
     }
 }

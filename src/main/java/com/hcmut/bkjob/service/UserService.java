@@ -15,7 +15,7 @@ public interface UserService {
     void deleteUserPendingScheduler();
     void resetPassword(String email, String password);
     void setStatus(String email, UserStatus status);
-    void deleteUser(UUID userId);
+    void inactiveUser(UUID userId, String reason);
     void restoreUser(UUID userId);
     UserResponse getUserById(UUID userId);
 }
