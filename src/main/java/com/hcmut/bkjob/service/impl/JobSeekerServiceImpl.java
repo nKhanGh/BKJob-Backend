@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
 import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
+import com.hcmut.bkjob.dto.request.UserActionRequest;
 import com.hcmut.bkjob.dto.response.UserCreationResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.Job;
@@ -53,6 +54,7 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     private final UserService userService;
     private final JobViewRepository jobViewRepository;
     private final UserActionService userActionService;
+    private final ObjectMapper objectMapper;
 
     @Override
     public UserCreationResponse create(JobSeekerRequest request) throws JOSEException {
@@ -107,13 +109,12 @@ public class JobSeekerServiceImpl implements JobSeekerService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         String actorEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        String role = SecurityContextHolder.getContext()
-                .getAuthentication().getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .findFirst().orElse("");
+        User actor = userRepository.findByEmail(actorEmail)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
-        boolean isAdmin = role.equals("ADMIN");
+        boolean isAdmin = actor.getType() == UserType.ADMIN;
         boolean isOwner = actorEmail.equals(user.getEmail());
+
         if (!isAdmin && !isOwner)
             throw new AppException(ErrorCode.UNAUTHORIZATION);
 
@@ -121,80 +122,66 @@ public class JobSeekerServiceImpl implements JobSeekerService {
         if (jobSeeker == null)
             throw new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND);
 
-        // ========= Snapshot oldData chỉ khi admin update =========
-        Map<String, Object> old = null;
+        UserResponse old = null;
         if (isAdmin) {
-            old = Map.of(
-                    "fullName", jobSeeker.getFullName(),
-                    "bio", jobSeeker.getBio(),
-                    "skill", jobSeeker.getSkill(),
-                    "language", jobSeeker.getLanguage(),
-                    "yearExperience", jobSeeker.getYearExperience(),
-                    "avatarUrl", user.getAvatarUrl()
-            );
+            old = userMapper.toResponse(user);
         }
 
-        // ========= USER UPDATE LOGIC =========
+        // ===== Owner update files =====
         if (isOwner) {
 
             if (cv != null) {
-                String cvUrl = s3Service.uploadFile(cv, FolderName.bkjobCv);
-                if (jobSeeker.getCv() != null)
+                String newCv = s3Service.uploadFile(cv, FolderName.bkjobCv);
+
+                if (jobSeeker.getCv() != null && jobSeeker.getCv().contains("s3"))
                     s3Service.deleteFile(jobSeeker.getCv());
-                jobSeeker.setCv(cvUrl);
+
+                jobSeeker.setCv(newCv);
             }
 
             if (avatar != null) {
-                String avatarUrl = s3Service.uploadFile(avatar, FolderName.bkjobImage);
-                s3Service.deleteFile(user.getAvatarUrl());
-                user.setAvatarUrl(avatarUrl);
+                String newAvatar = s3Service.uploadFile(avatar, FolderName.bkjobImage);
+
+                if (user.getAvatarUrl() != null && user.getAvatarUrl().contains("s3"))
+                    s3Service.deleteFile(user.getAvatarUrl());
+
+                user.setAvatarUrl(newAvatar);
             }
 
             jobSeekerMapper.updateJobSeeker(request, jobSeeker);
         }
 
-        // ========= ADMIN UPDATE LOGIC =========
-        if (isAdmin) {
+        if (request.getFullName() != null) jobSeeker.setFullName(request.getFullName());
+        if (request.getBio() != null) jobSeeker.setBio(request.getBio());
+        if (request.getSkill() != null) jobSeeker.setSkill(request.getSkill());
+        if (request.getLanguage() != null) jobSeeker.setLanguage(request.getLanguage());
+        jobSeeker.setYearExperience(request.getYearExperience());
 
-            // Admin chỉ cho sửa các field public
-            if (request.getFullName() != null)
-                jobSeeker.setFullName(request.getFullName());
+        // ===== Admin reset avatar =====
+        if (isAdmin && adminResetAvatar) {
+            s3Service.deleteFile(user.getAvatarUrl());
 
-            if (request.getBio() != null)
-                jobSeeker.setBio(request.getBio());
-
-            if (request.getSkill() != null)
-                jobSeeker.setSkill(request.getSkill());
-
-            if (request.getLanguage() != null)
-                jobSeeker.setLanguage(request.getLanguage());
-
-
-            jobSeeker.setYearExperience(request.getYearExperience());
-
-            // ADMIN RESET AVATAR
-            if (adminResetAvatar) {
-                s3Service.deleteFile(user.getAvatarUrl());
-                user.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/default_avatar.jpg");
-            }
-
-            // ======= GHI LOG (oldData + reason) =======
-            User admin = userRepository.findByEmail(actorEmail).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-            userActionService.logAction(
-                    admin.getId(),
-                    userId,
-                    ReportType.JOB_SEEKER,
-                    AdminActionType.UPDATE,
-                    request.getReason(),                       // Admin reason
-                    new ObjectMapper().writeValueAsString(old) // oldData
-            );
+            user.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/default_avatar.jpg");
         }
+
+        userActionService.logAction(
+                UserActionRequest.builder()
+                        .actorId(actor.getId())
+                        .targetId(userId)
+                        .targetType(ReportType.JOB_SEEKER)
+                        .actorType(actor.getType())
+                        .actionType(UserActionType.UPDATE)
+                        .reason(request.getReason())
+                        .oldData(objectMapper.writeValueAsString(old))
+                        .build()
+        );
 
         jobSeekerRepository.save(jobSeeker);
         userRepository.save(user);
 
         return userMapper.toResponse(user);
     }
+
 
     @Override
     public PageResponse<UserResponse> getRecommendationJobSeekers(int page, int size) {

@@ -1,5 +1,5 @@
 package com.hcmut.bkjob.enums;
 
-public enum AdminActionType {
+public enum UserActionType {
     DELETE, UPDATE, RESTORE
 }

@@ -27,10 +27,10 @@ public interface JobService {
     JobResponse createJob(JobRequest request);
     List<JobResponse> createJobs(List<JobRequest> requests);
 
-    JobResponse updateJob(UUID id, JobRequest request);
+    JobResponse updateJob(UUID id, JobRequest request) throws JsonProcessingException;
 
     void deleteJob(UUID id);
-    void inactiveJob(UUID id);
+    void inactiveJob(UUID id, String reason);
     void migrateAllJobsToElastic();
 
 

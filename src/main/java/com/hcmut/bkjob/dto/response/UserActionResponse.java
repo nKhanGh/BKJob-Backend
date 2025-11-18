@@ -1,6 +1,6 @@
 package com.hcmut.bkjob.dto.response;
 
-import com.hcmut.bkjob.enums.AdminActionType;
+import com.hcmut.bkjob.enums.UserActionType;
 import com.hcmut.bkjob.enums.ReportType;
 import com.hcmut.bkjob.enums.UserType;
 import lombok.*;
@@ -21,7 +21,7 @@ public class UserActionResponse {
     Object target;
     UserType actorType;
     ReportType targetType;
-    AdminActionType actionType;
+    UserActionType actionType;
     String reason;
     String oldData;
     String newData;

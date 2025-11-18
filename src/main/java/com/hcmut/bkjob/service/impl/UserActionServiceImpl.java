@@ -5,22 +5,22 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.AdminActionFilterRequest;
 import com.hcmut.bkjob.dto.request.AdminActionRequest;
-import com.hcmut.bkjob.dto.response.AdminActionDashboardResponse;
-import com.hcmut.bkjob.dto.response.UserActionResponse;
+import com.hcmut.bkjob.dto.request.UserActionRequest;
+import com.hcmut.bkjob.dto.response.*;
 import com.hcmut.bkjob.entity.*;
-import com.hcmut.bkjob.enums.AdminActionType;
-import com.hcmut.bkjob.enums.ReportType;
-import com.hcmut.bkjob.enums.UserStatus;
-import com.hcmut.bkjob.enums.UserType;
+import com.hcmut.bkjob.enums.*;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
-import com.hcmut.bkjob.mapper.AdminActionMapper;
+import com.hcmut.bkjob.mapper.JobMapper;
+import com.hcmut.bkjob.mapper.UserActionMapper;
+import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.*;
 import com.hcmut.bkjob.service.UserActionService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +29,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -37,14 +38,19 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Slf4j
 public class UserActionServiceImpl implements UserActionService {
     UserActionRepository userActionRepository;
-    AdminActionMapper adminActionMapper;
+    UserActionMapper userActionMapper;
     UserRepository userRepository;
     JobSeekerRepository jobSeekerRepository;
     RecruiterRepository recruiterRepository;
     JobRepository jobRepository;
     ObjectMapper objectMapper;
+    IndustryRepository industryRepository;
+    AddressRepository addressRepository;
+    UserMapper userMapper;
+    JobMapper jobMapper;
 
     @Override
     @PreAuthorize("hasAuthority('ADMIN')")
@@ -57,7 +63,7 @@ public class UserActionServiceImpl implements UserActionService {
                 .targetType(request.getTargetType())
                 .actionType(request.getActionType())
                 .build();
-        return adminActionMapper.toResponse(userActionRepository.save(adminAction));
+        return userActionMapper.toResponse(userActionRepository.save(adminAction));
     }
 
     @Override
@@ -65,13 +71,13 @@ public class UserActionServiceImpl implements UserActionService {
     public UserActionResponse getById(UUID id) {
         UserAction userAction = userActionRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.ADMIN_ACTION_NOT_FOUND));
-        return  adminActionMapper.toResponse(userAction);
+        return  userActionMapper.toResponse(userAction);
     }
 
     @Override
     @PreAuthorize("hasAuthority('ADMIN')")
     public List<UserActionResponse> getAll() {
-        return userActionRepository.findAll().stream().map(adminActionMapper::toResponse).toList();
+        return userActionRepository.findAll().stream().map(userActionMapper::toResponse).toList();
     }
 
 
@@ -83,6 +89,7 @@ public class UserActionServiceImpl implements UserActionService {
         Specification<UserAction> baseSpec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
+            predicates.add(cb.equal(root.get("actorType"), UserType.ADMIN));
             if(filter.getTargetType() != null){
                 predicates.add(cb.equal(root.get("targetType"), filter.getTargetType()));
             }
@@ -169,15 +176,15 @@ public class UserActionServiceImpl implements UserActionService {
         List<UserAction> allMatching = userActionRepository.findAll(finalSpec);
 
         long deleteCount = allMatching.stream()
-                .filter(a -> a.getActionType() == AdminActionType.DELETE).count();
+                .filter(a -> a.getActionType() == UserActionType.DELETE).count();
         long updateCount = allMatching
-                .stream().filter(a -> a.getActionType() == AdminActionType.UPDATE).count();
-        long restoreCount = allMatching.stream().filter(a -> a.getActionType() == AdminActionType.RESTORE).count();
+                .stream().filter(a -> a.getActionType() == UserActionType.UPDATE).count();
+        long restoreCount = allMatching.stream().filter(a -> a.getActionType() == UserActionType.RESTORE).count();
 
         Page<UserAction> pageResult = userActionRepository.findAll(finalSpec, pageable);
         List<UserActionResponse> items = pageResult.getContent()
                 .stream()
-                .map(adminActionMapper::toResponse)
+                .map(userActionMapper::toResponse)
                 .toList();
 
         PageResponse<UserActionResponse> pageResponse = PageResponse.<UserActionResponse>builder()
@@ -213,24 +220,20 @@ public class UserActionServiceImpl implements UserActionService {
     }
 
     @Override
-    public UserActionResponse logAction(UUID adminId, UUID targetId, ReportType targetType, AdminActionType actionType, String reason, String oldData) {
-        UserAction adminAction = UserAction.builder()
-                .actor(userRepository.findById(adminId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND)))
-                .targetId(targetId)
-                .targetType(targetType)
-                .actionType(actionType)
-                .reason(reason)
-                .oldData(oldData)
-                .build();
-        return adminActionMapper.toResponse(userActionRepository.save(adminAction));
-
+    public UserActionResponse logAction(UserActionRequest request) {
+        UserAction userAction = userActionMapper.toEntity(request);
+        return userActionMapper.toResponse(userActionRepository.save(userAction));
     }
 
     @Override
+    @Transactional
     public void rollbackAction(UUID actionId, String reason) {
         UserAction action = userActionRepository.findById(actionId).orElseThrow(() -> new AppException(ErrorCode.ADMIN_ACTION_NOT_FOUND));
         ReportType targetType = action.getTargetType();
         String oldJson = action.getOldData();
+        String newJson = null;
+        String actorEmail = SecurityContextHolder.getContext().getAuthentication().getName();
+        User actor = userRepository.findByEmail(actorEmail).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         try{
             if (oldJson == null || oldJson.isBlank()) {
@@ -242,52 +245,105 @@ public class UserActionServiceImpl implements UserActionService {
                 } else if (targetType == ReportType.JOB) {
                     UUID jobId = action.getTargetId();
                     Job job = jobRepository.findById(jobId).orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
-                    job.setDeletedAt(null);
+                    job.setStatus(JobStatus.ACTIVE);
                     jobRepository.save(job);
                 }
             } else {
-                Map<String, Object> old = objectMapper.readValue(oldJson, Map.class);
                 switch (targetType) {
-                    case JOB_SEEKER -> {
-                        UUID userId = action.getTargetId();
-                        JobSeeker jobSeeker = jobSeekerRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND));
-                        Optional.ofNullable(old.get("fullName")).ifPresent(v -> jobSeeker.setFullName(v.toString()));
-                        Optional.ofNullable(old.get("bio")).ifPresent(v -> jobSeeker.setBio((String) v));
-                        Optional.ofNullable(old.get("skill")).ifPresent(v -> jobSeeker.setSkill((String) v));
-                        Optional.ofNullable(old.get("language")).ifPresent(v -> jobSeeker.setLanguage((String) v));
-                        Optional.ofNullable(old.get("yearExperience")).ifPresent(v -> jobSeeker.setYearExperience((Integer) v));
-                        jobSeekerRepository.save(jobSeeker);
-                    }
-                    case RECRUITER -> {
-                        UUID userId = action.getTargetId();
-                        recruiterRepository.findById(userId).ifPresent(r -> {
-                            Optional.ofNullable(old.get("companyName")).ifPresent(v -> r.setCompanyName((String) v));
-                            Optional.ofNullable(old.get("description")).ifPresent(v -> r.setDescription((String) v));
-                            recruiterRepository.save(r);
-                        });
-                    }
                     case JOB -> {
                         UUID jobId = action.getTargetId();
-                        jobRepository.findById(jobId).ifPresent(job -> {
-                            Optional.ofNullable(old.get("title")).ifPresent(v -> job.setTitle((String) v));
-                            Optional.ofNullable(old.get("description")).ifPresent(v -> job.setDescription((String) v));
-                            Optional.ofNullable(old.get("salaryMin")).ifPresent(v -> job.setSalaryMin((double) v));
-                            Optional.ofNullable(old.get("salaryMax")).ifPresent(v -> job.setSalaryMax((double) v));
-                            Optional.ofNullable(old.get("yearExperienceRequired")).ifPresent(v -> job.setYearExperienceRequired((Integer) v));
-                            jobRepository.save(job);
-                        });
+                        Job job = jobRepository.findById(jobId)
+                                .orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
+                        newJson = objectMapper.writeValueAsString(jobMapper.toResponse(job));
+                        JobResponse old = objectMapper.readValue(oldJson, JobResponse.class);
+
+                        job.setTitle(old.getTitle());
+                        job.setDescription(old.getDescription());
+                        job.setRequirements(old.getRequirements());
+                        job.setBenefits(old.getBenefits());
+                        job.setSalaryMin(old.getSalaryMin());
+                        job.setSalaryMax(old.getSalaryMax());
+                        job.setJobType(old.getJobType());
+                        job.setWorkLocation(old.getWorkLocation());
+                        job.setExperienceRequired(old.getExperienceRequired());
+                        job.setYearExperienceRequired(old.getYearExperienceRequired());
+                        job.setEducationRequired(old.getEducationRequired());
+                        job.setSkillRequired(old.getSkillRequired());
+                        job.setStatus(old.getStatus());
+                        job.setApplicationDeadline(old.getApplicationDeadline());
+
+                        if (old.getIndustry() != null && old.getIndustry().getId() != null) {
+                            Industry industry = industryRepository.findById(old.getIndustry().getId())
+                                    .orElseThrow(() -> new AppException(ErrorCode.INDUSTRY_NOT_FOUND));
+                            job.setIndustry(industry);
+                        }
+
+                        if (old.getAddress() != null && old.getAddress().getId() != null) {
+                            Address address = addressRepository.findById(old.getAddress().getId())
+                                    .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
+                            job.setAddress(address);
+                        }
+                        jobRepository.save(job);
                     }
+
+                    case RECRUITER -> {
+                        UserResponse old = objectMapper.readValue(oldJson, UserResponse.class);
+                        User user = userRepository.findById(old.getId())
+                                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+                        newJson = objectMapper.writeValueAsString(userMapper.toResponse(user));
+
+                        Recruiter recruiter = user.getRecruiter();
+                        RecruiterResponse dto = old.getRecruiterResponse();
+
+                        recruiter.setCompanyName(dto.getCompanyName());
+                        recruiter.setDescription(dto.getDescription());
+
+                        if (dto.getAddress() != null) {
+                            Address address = addressRepository.findById(dto.getAddress().getId())
+                                    .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
+                            recruiter.setAddress(address);
+                        }
+
+                        user.setAvatarUrl(old.getAvatarUrl());
+
+                        recruiterRepository.save(recruiter);
+                        userRepository.save(user);
+                    }
+
+                    case JOB_SEEKER -> {
+                        UserResponse old = objectMapper.readValue(oldJson, UserResponse.class);
+                        User user = userRepository.findById(old.getId())
+                                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+                        newJson = objectMapper.writeValueAsString(userMapper.toResponse(user));
+
+                        JobSeeker jobSeeker = user.getJobSeeker();
+                        JobSeekerResponse dto = old.getSeekerResponse();
+
+                        jobSeeker.setFullName(dto.getFullName());
+                        jobSeeker.setBio(dto.getBio());
+                        jobSeeker.setSkill(dto.getSkill());
+                        jobSeeker.setLanguage(dto.getLanguage());
+                        jobSeeker.setYearExperience(dto.getYearExperience());
+
+                        jobSeeker.setCv(dto.getCv());
+                        user.setAvatarUrl(old.getAvatarUrl());
+
+                        jobSeekerRepository.save(jobSeeker);
+                        userRepository.save(user);
+                    }
+
                     default -> throw new AppException(ErrorCode.REPORT_TYPE_NOT_FOUND);
                 }
             }
-            UserAction restore = UserAction.builder()
+            logAction(UserActionRequest.builder()
+                    .actionType(UserActionType.RESTORE)
+                    .actorType(actor.getType())
+                    .actorId(actor.getId())
+                    .targetType(targetType)
                     .targetId(action.getTargetId())
-                    .targetType(action.getTargetType())
-                    .actionType(action.getActionType())
                     .reason(reason)
-                    .oldData(null)
-                    .build();
-            userActionRepository.save(restore);
+                    .oldData(newJson)
+                    .build());
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
