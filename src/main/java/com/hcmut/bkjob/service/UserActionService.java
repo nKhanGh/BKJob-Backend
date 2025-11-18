@@ -2,9 +2,10 @@ package com.hcmut.bkjob.service;
 
 import com.hcmut.bkjob.dto.request.AdminActionFilterRequest;
 import com.hcmut.bkjob.dto.request.AdminActionRequest;
+import com.hcmut.bkjob.dto.request.UserActionRequest;
 import com.hcmut.bkjob.dto.response.AdminActionDashboardResponse;
 import com.hcmut.bkjob.dto.response.UserActionResponse;
-import com.hcmut.bkjob.enums.AdminActionType;
+import com.hcmut.bkjob.enums.UserActionType;
 import com.hcmut.bkjob.enums.ReportType;
 
 import java.util.List;
@@ -15,6 +16,6 @@ public interface UserActionService {
     UserActionResponse getById(UUID id);
     List<UserActionResponse> getAll();
     AdminActionDashboardResponse getAdminActionsFiltered(AdminActionFilterRequest filter, int page, int size);
-    UserActionResponse logAction(UUID adminId, UUID targetId, ReportType targetType, AdminActionType actionType, String reason, String oldData);
+    UserActionResponse logAction(UserActionRequest request);
     void rollbackAction(UUID actionId, String reason);
 }

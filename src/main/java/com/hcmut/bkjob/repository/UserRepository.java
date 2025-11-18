@@ -4,6 +4,7 @@ import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.UserStatus;
 import com.hcmut.bkjob.enums.UserType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
@@ -12,7 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
     Optional<User> findByEmail(String email);
     void deleteByStatusAndCreatedAtBefore(UserStatus status, Instant createdAt);
     long countByTypeAndCreatedAtBeforeAndStatus(UserType type, Instant createdAtBefore, UserStatus status);

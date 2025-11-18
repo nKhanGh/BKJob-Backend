@@ -6,6 +6,7 @@ import com.hcmut.bkjob.dto.request.ReportFilterRequest;
 import com.hcmut.bkjob.dto.request.ReportRequest;
 import com.hcmut.bkjob.dto.response.ReportDashboardResponse;
 import com.hcmut.bkjob.dto.response.ReportResponse;
+import com.hcmut.bkjob.enums.ReportStatus;
 import com.hcmut.bkjob.enums.ReportType;
 import com.hcmut.bkjob.service.ReportService;
 import lombok.AccessLevel;
@@ -55,6 +56,13 @@ public class ReportController {
         log.info("getFilteredReports: page={}, size={}", page, size);
         return ApiResponse.<ReportDashboardResponse >builder()
                 .result(reportService.getReportsFiltered(filter, page, size))
+                .build();
+    }
+
+    @PostMapping("/set-status/{reportId}/{status}")
+    public ApiResponse<ReportResponse> setReportStatus(@PathVariable UUID reportId, @PathVariable ReportStatus status) {
+        return ApiResponse.<ReportResponse>builder()
+                .result(reportService.setReportStatus(reportId, status))
                 .build();
     }
 

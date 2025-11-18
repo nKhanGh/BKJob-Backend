@@ -4,6 +4,7 @@ package com.hcmut.bkjob.controller;
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.request.AdminActionFilterRequest;
 import com.hcmut.bkjob.dto.request.AdminActionRequest;
+import com.hcmut.bkjob.dto.request.InactivateRequest;
 import com.hcmut.bkjob.dto.response.AdminActionDashboardResponse;
 import com.hcmut.bkjob.dto.response.UserActionResponse;
 import com.hcmut.bkjob.service.UserActionService;
@@ -18,8 +19,8 @@ import java.util.UUID;
 @RestController
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@RequestMapping("/admin-action")
-public class AdminActionController {
+@RequestMapping("/user-action")
+public class UserActionController {
     UserActionService userActionService;
 
     @PostMapping
@@ -54,6 +55,14 @@ public class AdminActionController {
     ) {
         return ApiResponse.<AdminActionDashboardResponse>builder()
                 .result(userActionService.getAdminActionsFiltered(filter, page, size))
+                .build();
+    }
+
+    @PostMapping("/restore/{actionId}")
+    public ApiResponse<Void> restore(@PathVariable UUID actionId, @RequestBody InactivateRequest request) {
+        userActionService.rollbackAction(actionId, request.getReason());
+        return ApiResponse.<Void>builder()
+                .message("Restore Admin Action Successfully!")
                 .build();
     }
 }

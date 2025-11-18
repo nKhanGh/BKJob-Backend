@@ -1,7 +1,6 @@
 package com.hcmut.bkjob.mapper;
 
 import com.hcmut.bkjob.dto.response.ReportResponse;
-import com.hcmut.bkjob.entity.AdminAction;
 import com.hcmut.bkjob.entity.Report;
 import com.hcmut.bkjob.enums.ReportType;
 import com.hcmut.bkjob.service.JobService;

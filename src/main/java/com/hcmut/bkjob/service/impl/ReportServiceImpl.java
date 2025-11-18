@@ -33,10 +33,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -66,6 +64,13 @@ public class ReportServiceImpl implements ReportService {
         User reporter = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         UUID targetId = request.getTargetId();
         ReportType type = request.getTargetType();
+        Optional<Report> oldReport = reportRepository.findByReporter_IdAndTargetId(reporter.getId(), targetId);
+        if (oldReport.isPresent()) {
+            Instant sevenDaysAgo = Instant.now().minus(7, ChronoUnit.DAYS);
+            if (oldReport.get().getCreatedAt().isAfter(sevenDaysAgo)) {
+                throw new AppException(ErrorCode.INVALID_TIME_REPORT);
+            }
+        }
         if(type == ReportType.JOB){
             if(!jobRepository.existsById(targetId))
                 throw new AppException(ErrorCode.JOB_NOT_FOUND);
@@ -187,4 +192,13 @@ public class ReportServiceImpl implements ReportService {
                 .build();
     }
 
+
+    @Override
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public ReportResponse setReportStatus(UUID reportId, ReportStatus status) {
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new AppException(ErrorCode.REPORT_NOT_FOUND));
+        report.setStatus(status);
+        return  reportMapper.toReportResponse(reportRepository.save(report));
+    }
 }

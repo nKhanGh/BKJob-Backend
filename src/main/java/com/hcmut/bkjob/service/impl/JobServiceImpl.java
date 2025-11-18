@@ -6,8 +6,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.request.JobSearchRequest;
+import com.hcmut.bkjob.dto.request.UserActionRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
+import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.*;
+import com.hcmut.bkjob.enums.JobStatus;
+import com.hcmut.bkjob.enums.ReportType;
+import com.hcmut.bkjob.enums.UserActionType;
+import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobMapper;
@@ -20,6 +26,7 @@ import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -50,6 +57,8 @@ public class JobServiceImpl implements JobService {
     private final ObjectMapper objectMapper;
     private final JobSearchService jobSearchService;
     private final JobViewService jobViewService;
+    private final UserRepository userRepository;
+    private final UserActionService userActionService;
 
     @Override
     public PageResponse<JobResponse> searchJobs(int page, int size, JobSearchRequest request, Instant postedAfter)
@@ -259,25 +268,36 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public JobResponse updateJob(UUID id, JobRequest request) {
+    @Transactional
+    public JobResponse updateJob(UUID id, JobRequest request) throws JsonProcessingException {
         Job job = jobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
-        UUID userId = userService.getMyInfo().getId();
-        Recruiter recruiter = recruiterRepository.findById(userId)
-                .orElseThrow(() -> new AppException(ErrorCode.RECRUITER_NOT_FOUND));
+        String actorEmail = SecurityContextHolder.getContext().getAuthentication().getName();
+        User actor = userRepository.findByEmail(actorEmail).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if(actor.getType() != UserType.ADMIN && actor.getId() != job.getRecruiter().getUserId())
+            throw new AppException(ErrorCode.UNAUTHORIZATION);
         Industry industry = industryRepository.findById(request.getIndustryId())
                 .orElseThrow(() -> new AppException(ErrorCode.INDUSTRY_NOT_FOUND));
         Address address = addressRepository.findById(request.getAddressId())
                 .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
 
         // Cập nhật entity trong DB
-        jobMapper.updateEntity(job, request, recruiter, industry, address);
+        String oldJobString = objectMapper.writeValueAsString(jobMapper.toResponse(job));
+        jobMapper.updateEntity(job, request, job.getRecruiter(), industry, address);
         Job updatedJob = jobRepository.save(job);
 
         // Cập nhật tương ứng trong Elasticsearch
         JobDocument updatedDoc = jobMapper.toDocument(updatedJob);
         jobDocumentRepository.save(updatedDoc);
-
+        userActionService.logAction(UserActionRequest.builder()
+                .actorId(actor.getId())
+                .targetId(job.getId())
+                .targetType(ReportType.JOB)
+                .actorType(actor.getType())
+                .actionType(UserActionType.UPDATE)
+                .reason(request.getReason())
+                .oldData(oldJobString)
+                .build());
         return jobMapper.toResponse(updatedJob);
     }
 
@@ -301,7 +321,28 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public void inactiveJob(UUID id) {
+    public void inactiveJob(UUID id, String reason) {
+        UserResponse actor = userService.getMyInfo();
+        boolean isAdmin = actor.getType() == UserType.ADMIN;
+        Job job = jobRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
+        boolean isOwner = actor.getId().equals(job.getRecruiter().getUserId());
+        if(!isAdmin && !isOwner)
+            throw new AppException(ErrorCode.UNAUTHORIZATION);
+        job.setStatus(JobStatus.INACTIVE);
+        jobRepository.save(job);
 
+        if (isAdmin) {
+            userActionService.logAction(
+                    UserActionRequest.builder()
+                            .actorId(actor.getId())
+                            .targetId(job.getId())
+                            .targetType(ReportType.JOB)
+                            .actorType(UserType.ADMIN)
+                            .actionType(UserActionType.DELETE)
+                            .reason(reason)
+                            .oldData(null)
+                            .build()
+            );
+        }
     }
 }

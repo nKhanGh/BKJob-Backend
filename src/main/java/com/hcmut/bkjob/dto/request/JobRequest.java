@@ -29,4 +29,6 @@ public class JobRequest {
 
     private UUID industryId;
     private UUID addressId;
+
+    private String reason;
 }

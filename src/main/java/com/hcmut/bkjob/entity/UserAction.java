@@ -1,6 +1,6 @@
 package com.hcmut.bkjob.entity;
 
-import com.hcmut.bkjob.enums.AdminActionType;
+import com.hcmut.bkjob.enums.UserActionType;
 import com.hcmut.bkjob.enums.ReportType;
 import com.hcmut.bkjob.enums.UserType;
 import jakarta.persistence.*;
@@ -16,6 +16,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Table(name = "user_actions")
 public class UserAction extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -33,7 +34,7 @@ public class UserAction extends BaseEntity{
     UserType actorType;
 
     @Enumerated(EnumType.STRING)
-    AdminActionType actionType;
+    UserActionType actionType;
     String reason;
 
     @Column(columnDefinition = "TEXT")

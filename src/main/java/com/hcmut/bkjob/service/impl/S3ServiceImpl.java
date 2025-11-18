@@ -69,6 +69,9 @@ public class S3ServiceImpl implements S3Service {
         log.info(fileName);
         if(fileName.equals("bkjobImage/default_avatar.jpg"))
             return;
+        if(!fileName.startsWith("bkjobImage/")){
+            return;
+        }
         s3Client.deleteObject(DeleteObjectRequest.builder()
                 .key(fileName)
                 .bucket(bucketName)
