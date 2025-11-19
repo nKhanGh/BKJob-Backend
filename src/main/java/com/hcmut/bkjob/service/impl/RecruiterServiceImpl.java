@@ -59,7 +59,7 @@ public class RecruiterServiceImpl implements RecruiterService {
                         .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
         user.setType(UserType.RECRUITER);
         user.setStatus(UserStatus.ACTIVE);
-        user.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/bkjob_default_company.png");
+        user.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/default_company.png");
 
         Recruiter recruiter = Recruiter.builder()
                 .user(user) // gắn user
@@ -140,7 +140,7 @@ public class RecruiterServiceImpl implements RecruiterService {
         // ===== admin reset avatar =====
         if (isAdmin && adminResetAvatar) {
             s3Service.deleteFile(user.getAvatarUrl());
-            user.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/bkjob_default_company.png");
+            user.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/default_company.png");
         }
 
         userActionService.logAction(
