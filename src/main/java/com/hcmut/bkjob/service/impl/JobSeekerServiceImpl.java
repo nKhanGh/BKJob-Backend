@@ -1,16 +1,16 @@
 package com.hcmut.bkjob.service.impl;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobSeekerRequest;
 import com.hcmut.bkjob.dto.request.JobSeekerUpdateRequest;
+import com.hcmut.bkjob.dto.request.UserActionRequest;
 import com.hcmut.bkjob.dto.response.UserCreationResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
 import com.hcmut.bkjob.entity.User;
-import com.hcmut.bkjob.enums.FolderName;
-import com.hcmut.bkjob.enums.UserStatus;
-import com.hcmut.bkjob.enums.UserType;
+import com.hcmut.bkjob.enums.*;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobSeekerMapper;
@@ -20,14 +20,13 @@ import com.hcmut.bkjob.repository.JobRepository;
 import com.hcmut.bkjob.repository.JobSeekerRepository;
 import com.hcmut.bkjob.repository.JobViewRepository;
 import com.hcmut.bkjob.repository.UserRepository;
-import com.hcmut.bkjob.service.JobSeekerService;
-import com.hcmut.bkjob.service.JwtService;
-import com.hcmut.bkjob.service.S3Service;
-import com.hcmut.bkjob.service.UserService;
+import com.hcmut.bkjob.service.*;
 import com.nimbusds.jose.JOSEException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,10 +34,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -57,6 +53,8 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     private final JobRepository jobRepository;
     private final UserService userService;
     private final JobViewRepository jobViewRepository;
+    private final UserActionService userActionService;
+    private final ObjectMapper objectMapper;
 
     @Override
     public UserCreationResponse create(JobSeekerRequest request) throws JOSEException {
@@ -98,35 +96,92 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     }
 
     @Override
-    public UserResponse update(UUID userId, JobSeekerUpdateRequest request, MultipartFile cv, MultipartFile avatar) throws IOException {
+    @Transactional
+    public UserResponse update(
+            UUID userId,
+            JobSeekerUpdateRequest request,
+            MultipartFile cv,
+            MultipartFile avatar,
+            boolean adminResetAvatar
+    ) throws IOException {
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        String emailRequest =  SecurityContextHolder.getContext().getAuthentication().getName();
-        if(!emailRequest.equals(user.getEmail()))
+
+        String actorEmail = SecurityContextHolder.getContext().getAuthentication().getName();
+        User actor = userRepository.findByEmail(actorEmail)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        boolean isAdmin = actor.getType() == UserType.ADMIN;
+        boolean isOwner = actorEmail.equals(user.getEmail());
+
+        if (!isAdmin && !isOwner)
             throw new AppException(ErrorCode.UNAUTHORIZATION);
+
         JobSeeker jobSeeker = user.getJobSeeker();
-        if(jobSeeker == null)
+        if (jobSeeker == null)
             throw new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND);
-        String avatarUrl;
-        String cvUrl;
-        if(cv != null){
-            cvUrl = s3Service.uploadFile(cv, FolderName.bkjobCv);
-            if(jobSeeker.getCv() != null)
-                s3Service.deleteFile(jobSeeker.getCv());
-            jobSeeker.setCv(cvUrl);
+
+        UserResponse old = null;
+        if (isAdmin) {
+            old = userMapper.toResponse(user);
         }
-        if(avatar != null){
-            avatarUrl = s3Service.uploadFile(avatar, FolderName.bkjobImage);
+
+        // ===== Owner update files =====
+        if (isOwner) {
+
+            if (cv != null) {
+                String newCv = s3Service.uploadFile(cv, FolderName.bkjobCv);
+
+                if (jobSeeker.getCv() != null && jobSeeker.getCv().contains("s3"))
+                    s3Service.deleteFile(jobSeeker.getCv());
+
+                jobSeeker.setCv(newCv);
+            }
+
+            if (avatar != null) {
+                String newAvatar = s3Service.uploadFile(avatar, FolderName.bkjobImage);
+
+                if (user.getAvatarUrl() != null && user.getAvatarUrl().contains("s3"))
+                    s3Service.deleteFile(user.getAvatarUrl());
+
+                user.setAvatarUrl(newAvatar);
+            }
+
+            jobSeekerMapper.updateJobSeeker(request, jobSeeker);
+        }
+
+        if (request.getFullName() != null) jobSeeker.setFullName(request.getFullName());
+        if (request.getBio() != null) jobSeeker.setBio(request.getBio());
+        if (request.getSkill() != null) jobSeeker.setSkill(request.getSkill());
+        if (request.getLanguage() != null) jobSeeker.setLanguage(request.getLanguage());
+        jobSeeker.setYearExperience(request.getYearExperience());
+
+        // ===== Admin reset avatar =====
+        if (isAdmin && adminResetAvatar) {
             s3Service.deleteFile(user.getAvatarUrl());
-            user.setAvatarUrl(avatarUrl);
+
+            user.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/default_avatar.jpg");
         }
-        jobSeekerMapper.updateJobSeeker(request, jobSeeker);
-        jobSeeker.setUser(user);
-        user.setJobSeeker(jobSeeker);
+
+        userActionService.logAction(
+                UserActionRequest.builder()
+                        .actorId(actor.getId())
+                        .targetId(userId)
+                        .targetType(ReportType.JOB_SEEKER)
+                        .actorType(actor.getType())
+                        .actionType(UserActionType.UPDATE)
+                        .reason(request.getReason())
+                        .oldData(objectMapper.writeValueAsString(old))
+                        .build()
+        );
+
         jobSeekerRepository.save(jobSeeker);
         userRepository.save(user);
+
         return userMapper.toResponse(user);
     }
+
 
     @Override
     public PageResponse<UserResponse> getRecommendationJobSeekers(int page, int size) {

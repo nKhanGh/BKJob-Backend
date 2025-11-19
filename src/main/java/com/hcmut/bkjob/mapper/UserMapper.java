@@ -22,6 +22,7 @@ public class UserMapper {
                 .type(user.getType())
                 .status(user.getStatus())
                 .avatarUrl(user.getAvatarUrl())
+                .createdAt(user.getCreatedAt())
                 .seekerResponse(jobSeekerMapper.toResponse(user.getJobSeeker()))
                 .recruiterResponse(recruiterMapper.toResponse(user.getRecruiter()))
                 .build();

@@ -38,10 +38,11 @@ public class JobSeekerController {
             @PathVariable UUID userId,
             @RequestPart("data") @Valid JobSeekerUpdateRequest request,
             @RequestPart(value = "cv", required = false) MultipartFile cv,
-            @RequestPart(value = "avatar", required = false) MultipartFile avatar
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar,
+            @RequestPart(value = "adminResetAvatar", required = false) boolean adminResetAvatar
             ) throws IOException {
         return ApiResponse.<UserResponse>builder()
-                .result(jobSeekerService.update(userId, request, cv, avatar))
+                .result(jobSeekerService.update(userId, request, cv, avatar,adminResetAvatar))
                 .build();
     }
 

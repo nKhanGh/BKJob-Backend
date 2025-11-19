@@ -3,6 +3,7 @@ package com.hcmut.bkjob.controller;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.PageResponse;
+import com.hcmut.bkjob.dto.request.InactivateRequest;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.request.JobSearchRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
@@ -74,7 +75,7 @@ public class JobController {
     @PutMapping("/{id}")
     public ApiResponse<JobResponse> updateJob(
             @PathVariable UUID id,
-            @RequestBody JobRequest request) {
+            @RequestBody JobRequest request) throws JsonProcessingException {
         return ApiResponse.<JobResponse>builder()
                 .result(jobService.updateJob(id, request))
                 .build();
@@ -105,5 +106,13 @@ public class JobController {
     @PostMapping("/migrate-all-jobs-to-elastic")
     public void migrateAllJobsToElastic() {
         jobService.migrateAllJobsToElastic();
+    }
+
+    @PostMapping("/inactive/{jobId}")
+    public ApiResponse<Void> inactiveJob(@PathVariable UUID jobId, @RequestBody InactivateRequest request) {
+        jobService.inactiveJob(jobId, request.getReason());
+        return ApiResponse.<Void>builder()
+                .message("Inactivate job successfully")
+                .build();
     }
 }
