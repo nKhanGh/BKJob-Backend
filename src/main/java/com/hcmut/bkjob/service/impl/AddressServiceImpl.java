@@ -43,4 +43,12 @@ public class AddressServiceImpl implements AddressService {
         requests.forEach(this::createAddress);
         return addressRepository.findAll().stream().map(addressMapper::toResponse).toList();
     }
+
+    @Override
+    public List<String> getProvinces() {
+        return addressRepository.findAll().stream()
+                .map(Address::getProvince)
+                .distinct()
+                .toList();
+    }
 }

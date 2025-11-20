@@ -29,4 +29,10 @@ public class AddressController {
         return ApiResponse.<List<AddressResponse>>builder()
                 .result(addressService.getAddresses()).build();
     }
+
+    @GetMapping("/provinces")
+    ApiResponse<List<String>> getProvinces() {
+        return ApiResponse.<List<String>>builder()
+                .result(addressService.getProvinces()).build();
+    }
 }

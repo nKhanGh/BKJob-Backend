@@ -175,11 +175,7 @@ public class JobServiceImpl implements JobService {
         List<Job> jobs = jobRepository.findAllById(jobIds);
 
         long totalHits = searchHits.getTotalHits();
-        log.info("page: {}", page);
-        log.info("size: {}", jobs.size());
-        log.info("id size: {}",  jobIds.size());
-        log.info("id: {}", jobIds);
-        log.info("joblist: {}", jobs);
+
         PageResponse<JobResponse> response = PageResponse.<JobResponse>builder()
                 .items(jobs.stream().map(jobMapper::toResponse).toList())
                 .page(page)
