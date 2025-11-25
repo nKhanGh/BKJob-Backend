@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -35,7 +36,7 @@ public class JobSeeker extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private JobSeekerStatus jobStatus;
-    private String skill;
+    private List<String> skills;
     private String language;
     private String cv; // link tới file CV
 }
