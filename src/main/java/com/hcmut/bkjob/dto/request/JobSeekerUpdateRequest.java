@@ -6,6 +6,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @Builder
@@ -20,7 +21,7 @@ public class JobSeekerUpdateRequest {
      Experience experience;
      int yearExperience;
      JobSeekerStatus jobStatus;
-     String skill;
+     List<String> skills;
      String language;
      String reason;
 }
