@@ -322,7 +322,7 @@ public class UserActionServiceImpl implements UserActionService {
                         jobSeeker.setFullName(dto.getFullName());
                         jobSeeker.setBio(dto.getBio());
                         jobSeeker.setSkills(dto.getSkills());
-                        jobSeeker.setLanguage(dto.getLanguage());
+                        jobSeeker.setLanguages(dto.getLanguages());
                         jobSeeker.setYearExperience(dto.getYearExperience());
 
                         jobSeeker.setCv(dto.getCv());
