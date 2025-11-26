@@ -29,5 +29,5 @@ public class JobSeekerRequest {
     private int yearExperience;
     private JobSeekerStatus jobStatus;
     private List<String> skills;
-    private String language;
+    private List<String> languages;
 }

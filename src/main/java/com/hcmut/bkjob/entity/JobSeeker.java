@@ -37,6 +37,6 @@ public class JobSeeker extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private JobSeekerStatus jobStatus;
     private List<String> skills;
-    private String language;
+    private List<String> languages;
     private String cv; // link tới file CV
 }

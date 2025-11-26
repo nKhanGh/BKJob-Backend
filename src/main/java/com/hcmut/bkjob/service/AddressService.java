@@ -10,4 +10,6 @@ public interface AddressService {
     AddressResponse createAddress(AddressRequest request);
     List<AddressResponse> getAddresses();
     List<AddressResponse> createListAddresses(List<AddressRequest> requests);
+
+    List<String> getProvinces();
 }

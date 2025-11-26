@@ -79,7 +79,7 @@ public class JobSeekerServiceImpl implements JobSeekerService {
                 .yearExperience(request.getYearExperience())
                 .jobStatus(request.getJobStatus())
                 .skills(request.getSkills())
-                .language(request.getLanguage())
+                .languages(request.getLanguages())
                 .build();
         jobSeekerRepository.save(jobSeeker);
         user.setJobSeeker(jobSeeker);
@@ -154,7 +154,7 @@ public class JobSeekerServiceImpl implements JobSeekerService {
         if (request.getFullName() != null) jobSeeker.setFullName(request.getFullName());
         if (request.getBio() != null) jobSeeker.setBio(request.getBio());
         if (request.getSkills() != null) jobSeeker.setSkills(request.getSkills());
-        if (request.getLanguage() != null) jobSeeker.setLanguage(request.getLanguage());
+        if (request.getLanguages() != null) jobSeeker.setLanguages(request.getLanguages());
         jobSeeker.setYearExperience(request.getYearExperience());
 
         // ===== Admin reset avatar =====

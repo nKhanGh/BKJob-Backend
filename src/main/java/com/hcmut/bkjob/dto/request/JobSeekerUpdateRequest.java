@@ -22,6 +22,6 @@ public class JobSeekerUpdateRequest {
      int yearExperience;
      JobSeekerStatus jobStatus;
      List<String> skills;
-     String language;
+     List<String> languages;
      String reason;
 }
