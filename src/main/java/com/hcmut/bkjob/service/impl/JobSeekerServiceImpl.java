@@ -78,8 +78,8 @@ public class JobSeekerServiceImpl implements JobSeekerService {
                 .experience(request.getExperience())
                 .yearExperience(request.getYearExperience())
                 .jobStatus(request.getJobStatus())
-                .skill(request.getSkill())
-                .language(request.getLanguage())
+                .skills(request.getSkills())
+                .languages(request.getLanguages())
                 .build();
         jobSeekerRepository.save(jobSeeker);
         user.setJobSeeker(jobSeeker);
@@ -153,8 +153,8 @@ public class JobSeekerServiceImpl implements JobSeekerService {
 
         if (request.getFullName() != null) jobSeeker.setFullName(request.getFullName());
         if (request.getBio() != null) jobSeeker.setBio(request.getBio());
-        if (request.getSkill() != null) jobSeeker.setSkill(request.getSkill());
-        if (request.getLanguage() != null) jobSeeker.setLanguage(request.getLanguage());
+        if (request.getSkills() != null) jobSeeker.setSkills(request.getSkills());
+        if (request.getLanguages() != null) jobSeeker.setLanguages(request.getLanguages());
         jobSeeker.setYearExperience(request.getYearExperience());
 
         // ===== Admin reset avatar =====
@@ -252,9 +252,9 @@ public class JobSeekerServiceImpl implements JobSeekerService {
     }
 
     private double skillDemandScore(JobSeeker js, List<Job> allJobs) {
-        if (js.getSkill() == null) return 0;
+        if (js.getSkills() == null) return 0;
 
-        var skills = Arrays.stream(js.getSkill().toLowerCase().split(","))
+        var skills = Arrays.stream(js.getSkills().stream().map(String::toLowerCase).toArray(String[]::new))
                 .map(String::trim)
                 .collect(Collectors.toSet());
 

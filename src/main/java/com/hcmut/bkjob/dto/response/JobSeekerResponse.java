@@ -5,6 +5,7 @@ import com.hcmut.bkjob.enums.JobSeekerStatus;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -21,7 +22,7 @@ public class JobSeekerResponse {
     private Experience experience;
     private int yearExperience;
     private JobSeekerStatus jobStatus;
-    private String skill;
-    private String language;
+    private List<String> skills;
+    private List<String> languages;
     private String cv;
 }

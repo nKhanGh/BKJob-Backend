@@ -29,7 +29,7 @@ public class SecurityConfig {
 
     private static final String[] WHITE_LIST = {
             "/auth/login", "/auth/logout", "/auth/register", "/auth/verify-email",
-            "/auth/introspect",
+            "/auth/introspect", "auth/refreshToken",
             "/job-seekers",
             "/recruiters",
             "/auth/forgot-password",

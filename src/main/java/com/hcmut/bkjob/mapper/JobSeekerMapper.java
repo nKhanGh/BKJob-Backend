@@ -21,8 +21,8 @@ public class JobSeekerMapper {
                 .experience(jobSeeker.getExperience())
                 .yearExperience(jobSeeker.getYearExperience())
                 .jobStatus(jobSeeker.getJobStatus())
-                .skill(jobSeeker.getSkill())
-                .language(jobSeeker.getLanguage())
+                .skills(jobSeeker.getSkills())
+                .languages(jobSeeker.getLanguages())
                 .cv(jobSeeker.getCv())
                 .build();
     }
@@ -42,9 +42,9 @@ public class JobSeekerMapper {
         jobSeeker.setYearExperience(request.getYearExperience());
         if(request.getJobStatus() != null)
             jobSeeker.setJobStatus(request.getJobStatus());
-        if(request.getSkill() != null)
-            jobSeeker.setSkill(request.getSkill());
-        if(request.getLanguage() != null)
-            jobSeeker.setLanguage(request.getLanguage());
+        if(request.getSkills() != null)
+            jobSeeker.setSkills(request.getSkills());
+        if(request.getLanguages() != null)
+            jobSeeker.setLanguages(request.getLanguages());
     }
 }

@@ -23,12 +23,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -74,7 +72,7 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
     @Override
     public double calculateScore(JobSeeker jobSeeker, Job job) {
         double score = 0.0;
-        score += calculateSkillMatch(jobSeeker.getSkill(), job.getSkillRequired()) * 0.2;
+        score += calculateSkillMatch(jobSeeker.getSkills().stream().map(String::toLowerCase).toList(), job.getSkillRequired()) * 0.2;
         score += calculateExperienceMatch(jobSeeker.getExperience(), jobSeeker.getYearExperience(),
                 job.getExperienceRequired(), job.getYearExperienceRequired()) * 0.2;
         Pageable pageable = PageRequest.of(0,3, Sort.by("createdAt").descending());
@@ -85,7 +83,6 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
         Page<SavedJob> savedJobs = savedJobRepository.findByJobSeeker_User_Id(jobSeeker.getUserId(), pageable);
         score += calculateBy3Last(savedJobs, job, SavedJob::getJob) * 0.3;
 
-        log.info(job.getIndustry().getName() + "{}", score);
         return score;
     }
 
@@ -134,22 +131,15 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
         return score / criteria;
     }
 
-    private double calculateSkillMatch(String jobSeekerSkill, List<String> requireSkill){
+    private double calculateSkillMatch(List<String> jobSeekerSkill, List<String> requireSkill){
         if(jobSeekerSkill == null || requireSkill == null) return 0;
 
-        Set<String> seekerSkills = extractSkills(jobSeekerSkill);
+        Set<String> seekerSkills = new HashSet<>(jobSeekerSkill);
         Set<String> requireSkills = new HashSet<>(requireSkill);
 
         if(requireSkills.isEmpty()) return 0.5;
         long matchCount = seekerSkills.stream().filter(requireSkills::contains).count();
         return (double) matchCount/requireSkills.size();
-    }
-
-    private Set<String> extractSkills(String skillString){
-        return Arrays.stream(skillString.toLowerCase().split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toSet());
     }
 
     private double calculateExperienceMatch(Experience exp, int yearExp, Experience expRequire, int yearExpRequire){

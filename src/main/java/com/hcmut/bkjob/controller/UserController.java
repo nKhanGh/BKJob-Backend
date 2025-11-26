@@ -27,6 +27,13 @@ public class UserController {
                 .build();
     }
 
+    @GetMapping("/{userId}")
+    ApiResponse<UserResponse> getUserById(@PathVariable UUID userId) {
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.getUserById(userId))
+                .build();
+    }
+
     @PostMapping("/inactive/{userId}")
     ApiResponse<Void> inactivateUser(@PathVariable("userId") UUID userId, @RequestBody InactivateRequest request){
         userService.inactiveUser(userId, request.getReason());
