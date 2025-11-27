@@ -1,0 +1,17 @@
+package com.hcmut.bkjob.service;
+
+import com.hcmut.bkjob.dto.response.ConversationDetailResponse;
+import com.hcmut.bkjob.dto.response.ConversationResponse;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface ConversationService {
+    public List<ConversationResponse> getMyConversations();
+    public ConversationDetailResponse getConversationDetail(
+            UUID conversationId,
+            int page,
+            int size
+    );
+
+}

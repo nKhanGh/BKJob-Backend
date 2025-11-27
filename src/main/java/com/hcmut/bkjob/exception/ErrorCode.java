@@ -41,6 +41,7 @@ public enum ErrorCode {
     ADMIN_ACTION_NOT_FOUND(400, "Admin action not found", HttpStatus.BAD_REQUEST),
     REPORT_TYPE_NOT_FOUND(400, "Report type not found", HttpStatus.BAD_REQUEST),
     INVALID_TIME_REPORT(400, "You can only report this target after 7 days from the first time!", HttpStatus.BAD_REQUEST),
+    CONVERSATION_NOT_FOUND(400, "Conversation not found", HttpStatus.BAD_REQUEST),
     ;
 
     int code;
