@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,4 +31,29 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
             @Param("conversationId") UUID conversationId,
             @Param("userId") UUID userId
     );
+
+    @Query("""
+    SELECT m FROM Message m
+    WHERE m.conversation.id = :conversationId
+    AND m.createdAt < :before
+    ORDER BY m.createdAt DESC
+    LIMIT :limit
+""")
+    List<Message> findMessagesBefore(
+            @Param("conversationId") UUID conversationId,
+            @Param("before") Instant before,
+            @Param("limit") int limit
+    );
+
+    @Query("""
+    SELECT CASE WHEN COUNT(m) > 0 THEN true ELSE false END
+    FROM Message m
+    WHERE m.conversation.id = :conversationId
+      AND m.createdAt < :before
+""")
+    boolean existsOlderMessages(
+            @Param("conversationId") UUID conversationId,
+            @Param("before") Instant before
+    );
+
 }

@@ -3,6 +3,8 @@ package com.hcmut.bkjob.service.impl;
 import com.hcmut.bkjob.dto.request.MessageSendRequest;
 import com.hcmut.bkjob.dto.response.ConversationResponse;
 import com.hcmut.bkjob.dto.response.MessageResponse;
+import com.hcmut.bkjob.dto.webSocket.ReadReceiptEvent;
+import com.hcmut.bkjob.dto.webSocket.UnreadCountEvent;
 import com.hcmut.bkjob.entity.Conversation;
 import com.hcmut.bkjob.entity.Message;
 import com.hcmut.bkjob.entity.User;
@@ -17,6 +19,8 @@ import com.hcmut.bkjob.service.UserService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,18 +32,20 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Slf4j
 public class MessageServiceImpl implements MessageService {
     MessageRepository messageRepository;
     ConversationRepository conversationRepository;
     UserService userService;
     UserRepository userRepository;
+    SimpMessagingTemplate messagingTemplate;
+
     @Override
     @Transactional
-    public MessageResponse sendMessage(MessageSendRequest request) {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        User sender = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        User receiver = userRepository.findById(request.getReceiverId()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        Conversation conversation = conversationRepository.findByFUser_IdAndSUser_Id(sender.getId(), request.getReceiverId())
+    public MessageResponse sendMessage(MessageSendRequest request, User sender) {
+        User receiver = userRepository.findByEmail(request.getReceiverEmail())
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        Conversation conversation = conversationRepository.findByTwoUsers(sender.getId(), receiver.getId())
                 .orElseGet(() -> {
                     Conversation newConv = Conversation.builder()
                             .fUser(sender)
@@ -58,23 +64,50 @@ public class MessageServiceImpl implements MessageService {
         conversation.setLastMessageAt(Instant.now());
         conversationRepository.save(conversation);
 
-        return MessageResponse.builder()
+        MessageResponse messageResponse = MessageResponse.builder()
                 .id(message.getId())
                 .conversationId(conversation.getId())
                 .senderId(sender.getId())
-                .senderName(sender.getRecruiter() != null ? sender.getRecruiter().getCompanyName() : sender.getJobSeeker().getFullName())
+                .senderName(sender.getRecruiter() != null
+                        ? sender.getRecruiter().getCompanyName()
+                        : sender.getJobSeeker().getFullName())
                 .senderAvatar(sender.getAvatarUrl())
                 .content(message.getContent())
                 .createdAt(message.getCreatedAt())
                 .readAt(message.getReadAt())
                 .isCurrentUser(true)
                 .build();
+
+        updateUnreadCount(receiver.getId());
+
+        log.info("Message sent from {} to {}", sender.getId(), receiver.getId());
+
+        return messageResponse;
+    }
+
+    private void updateUnreadCount(UUID userId) {
+        try {
+            Long unreadCount = getTotalUnreadCountForUser(userId);
+            messagingTemplate.convertAndSendToUser(
+                    userId.toString(),
+                    "/queue/unread-count",
+                    UnreadCountEvent.builder().count(unreadCount).build()
+            );
+        } catch (Exception e) {
+            log.error("Failed to update unread count for user {}", userId, e);
+        }
+    }
+
+    private Long getTotalUnreadCountForUser(UUID userId) {
+        List<Conversation> conversations = conversationRepository.findByUserId(userId);
+        return conversations.stream()
+                .mapToLong(conv -> messageRepository.countUnreadMessages(conv.getId(), userId))
+                .sum();
     }
 
     @Override
     @Transactional
-    public void markAsRead(UUID conversationId) {
-        UUID currentUserId = userService.getMyInfo().getId();
+    public void markAsRead(UUID conversationId, UUID currentUserId) {
 
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
@@ -85,6 +118,17 @@ public class MessageServiceImpl implements MessageService {
 
         List<Message> unreadMessages = messageRepository.findUnreadMessages(conversationId,  currentUserId);
         unreadMessages.forEach(Message::markAsRead);
+        if (!unreadMessages.isEmpty()) {
+            unreadMessages.forEach(Message::markAsRead);
+            messageRepository.saveAll(unreadMessages);
+
+            // Thông báo cho người gửi rằng message đã được đọc
+
+            updateUnreadCount(currentUserId);
+
+            log.info("Marked {} messages as read in conversation {}",
+                    unreadMessages.size(), conversationId);
+        }
         messageRepository.saveAll(unreadMessages);
     }
 

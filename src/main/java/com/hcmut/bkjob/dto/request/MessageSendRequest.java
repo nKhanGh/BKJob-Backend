@@ -12,6 +12,6 @@ import java.util.UUID;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class MessageSendRequest {
-    UUID receiverId;
+    String receiverEmail;
     String content;
 }

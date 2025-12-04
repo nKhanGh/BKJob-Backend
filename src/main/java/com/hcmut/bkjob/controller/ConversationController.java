@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,9 +29,16 @@ public class ConversationController {
     }
 
     @GetMapping("/{conversationId}")
-    ApiResponse<ConversationDetailResponse> getConversationDetail(@PathVariable UUID conversationId, @RequestParam int page, @RequestParam int size) {
+    ApiResponse<ConversationDetailResponse> getConversationDetail(@PathVariable UUID conversationId, @RequestParam Instant before, @RequestParam int size) {
         return ApiResponse.<ConversationDetailResponse>builder()
-                .result(conversationService.getConversationDetail(conversationId, page, size))
+                .result(conversationService.getConversationDetail(conversationId, before, size))
+                .build();
+    }
+
+    @GetMapping("/with/{receiverId}")
+    ApiResponse<ConversationDetailResponse> getConversationWith(@PathVariable UUID receiverId, @RequestParam Instant before, @RequestParam int size){
+        return ApiResponse.<ConversationDetailResponse>builder()
+                .result(conversationService.getConversationWith(receiverId, before, size))
                 .build();
     }
 

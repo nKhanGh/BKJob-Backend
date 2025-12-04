@@ -10,7 +10,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ConversationRepository extends JpaRepository<Conversation, UUID> {
-    Optional<Conversation> findByFUser_IdAndSUser_Id(UUID fUser_Id, UUID sUser_Id);
+    @Query("SELECT c FROM Conversation c " +
+            "WHERE (c.fUser.id = :userId1 AND c.sUser.id = :userId2) " +
+            "OR (c.fUser.id = :userId2 AND c.sUser.id = :userId1)")
+    Optional<Conversation> findByTwoUsers(
+            @Param("userId1") UUID userId1,
+            @Param("userId2") UUID userId2
+    );
     @Query("SELECT c FROM Conversation c " +
             "WHERE c.fUser.id = :userId OR c.sUser.id = :userId " +
             "ORDER BY c.lastMessageAt DESC")

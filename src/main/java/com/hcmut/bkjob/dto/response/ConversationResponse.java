@@ -19,4 +19,5 @@ public class ConversationResponse {
     String lastMessage;
     Instant lastMessageAt;
     Long unreadCount;
+    boolean isYourLastMessage;
 }
