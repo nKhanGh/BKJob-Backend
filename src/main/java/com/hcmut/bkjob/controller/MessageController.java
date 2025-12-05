@@ -1,16 +1,19 @@
 package com.hcmut.bkjob.controller;
 
 
+import com.hcmut.bkjob.configuration.WebSocketEventListener;
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.request.MessageSendRequest;
 import com.hcmut.bkjob.dto.response.MessageResponse;
 import com.hcmut.bkjob.dto.webSocket.ReadReceiptNotification;
 import com.hcmut.bkjob.dto.webSocket.TypingNotification;
+import com.hcmut.bkjob.dto.webSocket.UserStatusEvent;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.MessageService;
+import com.hcmut.bkjob.service.RedisService;
 import com.hcmut.bkjob.service.UserService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +25,10 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -34,6 +41,8 @@ public class MessageController {
     SimpMessagingTemplate messagingTemplate;
     UserService userService;
     UserRepository userRepository;
+    WebSocketEventListener eventListener;
+    RedisService redis;
 
     @MessageMapping("/chat.send")
     public void sendMessage(@Payload MessageSendRequest request, Principal principal) {
@@ -131,5 +140,48 @@ public class MessageController {
                 .result(messageService.getTotalUnreadCount())
                 .build();
     }
+
+    @MessageMapping("/user.online.request")
+    public void sendOnlineUsers(Principal principal) {
+
+        List<UserStatusEvent> result = new ArrayList<>();
+
+        // Đang online
+        Set<String> onlineKeys = redis.getKeys("ws:user:*");
+        if (onlineKeys != null)
+            for (String key : onlineKeys) {
+                String userId = key.replace("ws:user:", "");
+                String onlineStatus = redis.getValue(key);
+                if("true".equals(onlineStatus)) {
+                    result.add(
+                            UserStatusEvent.builder()
+                                    .userId(userId)
+                                    .online(true)
+                                    .timestamp(null)
+                                    .build()
+                    );
+                }
+            }
+
+        Set<String> lastSeen = redis.getKeys("ws:lastSeen:*");
+        if (lastSeen != null)
+            for (String key : lastSeen) {
+                String userId = key.replace("ws:lastSeen:", "");
+                String timeStamp = redis.getValue(key);
+
+                result.add(
+                        UserStatusEvent.builder()
+                                .userId(userId)
+                                .online(false)
+                                .timestamp(Instant.parse(timeStamp))
+                                .build()
+                );
+            }
+
+        messagingTemplate.convertAndSendToUser(principal.getName(), "/queue/user-status-init", result);
+    }
+
+
+
 
 }
