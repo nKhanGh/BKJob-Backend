@@ -16,6 +16,7 @@ public class ConversationResponse {
     UUID otherUserId;
     String otherUserName;
     String otherUserAvatar;
+    String otherUserEmail;
     String lastMessage;
     Instant lastMessageAt;
     Long unreadCount;

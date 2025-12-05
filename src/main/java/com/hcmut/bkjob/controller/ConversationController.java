@@ -42,4 +42,12 @@ public class ConversationController {
                 .build();
     }
 
+    @GetMapping("/search")
+    ApiResponse<List<ConversationResponse>> searchConversation(@RequestParam String keyword){
+        return ApiResponse.<List<ConversationResponse>>builder()
+                .result(conversationService.searchConversations(keyword))
+                .build();
+    }
+
+
 }

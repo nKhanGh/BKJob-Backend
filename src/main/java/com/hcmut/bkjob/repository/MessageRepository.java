@@ -33,12 +33,12 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     );
 
     @Query("""
-    SELECT m FROM Message m
-    WHERE m.conversation.id = :conversationId
-    AND m.createdAt < :before
-    ORDER BY m.createdAt DESC
-    LIMIT :limit
-""")
+        SELECT m FROM Message m
+        WHERE m.conversation.id = :conversationId
+        AND m.createdAt < :before
+        ORDER BY m.createdAt DESC
+        LIMIT :limit
+    """)
     List<Message> findMessagesBefore(
             @Param("conversationId") UUID conversationId,
             @Param("before") Instant before,
@@ -46,14 +46,22 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     );
 
     @Query("""
-    SELECT CASE WHEN COUNT(m) > 0 THEN true ELSE false END
-    FROM Message m
-    WHERE m.conversation.id = :conversationId
-      AND m.createdAt < :before
-""")
+        SELECT CASE WHEN COUNT(m) > 0 THEN true ELSE false END
+        FROM Message m
+        WHERE m.conversation.id = :conversationId
+          AND m.createdAt < :before
+    """)
     boolean existsOlderMessages(
             @Param("conversationId") UUID conversationId,
             @Param("before") Instant before
     );
+
+    @Query("""
+        SELECT m FROM Message m
+        WHERE m.conversation.id = :conversationId
+        ORDER BY m.createdAt DESC
+        LIMIT 1
+    """)
+    Message findLastMessage(UUID conversationId);
 
 }

@@ -1,6 +1,7 @@
 package com.hcmut.bkjob.repository;
 
 import com.hcmut.bkjob.entity.Conversation;
+import com.hcmut.bkjob.entity.Message;
 import feign.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -21,4 +22,12 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
             "WHERE c.fUser.id = :userId OR c.sUser.id = :userId " +
             "ORDER BY c.lastMessageAt DESC")
     List<Conversation> findByUserId(@Param("userId") UUID userId);
+
+    @Query("""
+        SELECT COUNT(m) FROM Message m
+        WHERE m.conversation.id = :conversationId
+          AND m.sender.id <> :currentUserId
+          AND m.readAt IS NULL
+    """)
+    Long countUnreadMessages(UUID conversationId, UUID currentUserId);
 }

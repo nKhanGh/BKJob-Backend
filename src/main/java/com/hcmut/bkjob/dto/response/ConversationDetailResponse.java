@@ -15,10 +15,6 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ConversationDetailResponse {
     UUID id;
-    UUID otherUserId;
-    String otherUserName;
-    String otherUserEmail;
-    String otherUserAvatar;
     boolean hasMore;
     PageResponse<MessageResponse> messages;
 }

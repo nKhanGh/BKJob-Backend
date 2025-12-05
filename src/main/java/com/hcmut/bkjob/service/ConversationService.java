@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public interface ConversationService {
     public List<ConversationResponse> getMyConversations();
+    public List<ConversationResponse> searchConversations(String keyword);
     public ConversationDetailResponse getConversationDetail(
             UUID conversationId,
             Instant before,
