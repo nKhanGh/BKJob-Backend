@@ -8,12 +8,15 @@ import com.hcmut.bkjob.dto.response.MessageResponse;
 import com.hcmut.bkjob.dto.webSocket.ReadReceiptNotification;
 import com.hcmut.bkjob.dto.webSocket.TypingNotification;
 import com.hcmut.bkjob.dto.webSocket.UserStatusEvent;
+import com.hcmut.bkjob.entity.Message;
 import com.hcmut.bkjob.entity.User;
+import com.hcmut.bkjob.enums.FolderName;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.MessageService;
 import com.hcmut.bkjob.service.RedisService;
+import com.hcmut.bkjob.service.S3Service;
 import com.hcmut.bkjob.service.UserService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +26,9 @@ import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.security.Principal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -43,6 +48,7 @@ public class MessageController {
     UserRepository userRepository;
     WebSocketEventListener eventListener;
     RedisService redis;
+    S3Service s3Service;
 
     @MessageMapping("/chat.send")
     public void sendMessage(@Payload MessageSendRequest request, Principal principal) {
@@ -117,8 +123,23 @@ public class MessageController {
                 .build();
     }
 
+    @PostMapping("/send-file")
+    public ApiResponse<MessageResponse> sendFileMessage(@RequestParam MultipartFile file, @RequestParam String receiverEmail, Principal principal) throws IOException {
+        String fileUrl = s3Service.uploadFile(file, FolderName.bkjobMessageFile);
+        MessageSendRequest request = MessageSendRequest.builder()
+                .receiverEmail(receiverEmail)
+                .content(fileUrl)
+                .build();
+        sendMessage(request, principal);
+        return ApiResponse.<MessageResponse>builder()
+                .result(null)
+                .message("File sent")
+                .build();
+    }
+
+
     @PutMapping("/conversations/{conversationId}/read")
-    public ApiResponse<Void> markAsReadRest(@RequestBody UUID conversationId) {
+    public ApiResponse<Void> markAsReadRest(@PathVariable UUID conversationId) {
 
         messageService.markAsRead(conversationId, userService.getMyInfo().getId());
 
@@ -180,6 +201,9 @@ public class MessageController {
 
         messagingTemplate.convertAndSendToUser(principal.getName(), "/queue/user-status-init", result);
     }
+
+
+
 
 
 
