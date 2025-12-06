@@ -25,6 +25,7 @@ public class Recruiter extends BaseEntity {
 
     private String companyName; // Tên công ty
 
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     @OneToMany(mappedBy = "recruiter")

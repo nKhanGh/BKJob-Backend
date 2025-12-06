@@ -2,6 +2,8 @@ package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.PageResponse;
+import com.hcmut.bkjob.dto.request.ApplicationFilterRequest;
+import com.hcmut.bkjob.dto.response.ApplicationDashboardResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.enums.ApplicationStatus;
 import com.hcmut.bkjob.service.ApplicationService;
@@ -107,6 +109,24 @@ public class ApplicationController {
         UUID recruiterId = userService.getMyInfo().getId();
         return ApiResponse.<PageResponse<ApplicationResponse>>builder()
                 .result(applicationService.getAllByRecruiter(recruiterId, page, size))
+                .build();
+    }
+
+    @GetMapping("/filter")
+    public ApiResponse<PageResponse<ApplicationResponse>> getFilter(
+            ApplicationFilterRequest request,
+            @RequestParam int page,
+            @RequestParam int size
+    ){
+        return ApiResponse.<PageResponse<ApplicationResponse>>builder()
+                .result(applicationService.getFilterApplications(request, page, size))
+                .build();
+    }
+
+    @GetMapping("/dashboard")
+    public ApiResponse<ApplicationDashboardResponse> getDashboard() {
+        return ApiResponse.<ApplicationDashboardResponse>builder()
+                .result(applicationService.getApplicationDashboard())
                 .build();
     }
 }

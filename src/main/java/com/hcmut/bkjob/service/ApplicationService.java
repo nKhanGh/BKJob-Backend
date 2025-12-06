@@ -1,8 +1,12 @@
 package com.hcmut.bkjob.service;
 
 import com.hcmut.bkjob.dto.PageResponse;
+import com.hcmut.bkjob.dto.request.ApplicationFilterRequest;
+import com.hcmut.bkjob.dto.request.UserFilterRequest;
+import com.hcmut.bkjob.dto.response.ApplicationDashboardResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.dto.response.JobResponse;
+import com.hcmut.bkjob.dto.response.UserDashboardResponse;
 import com.hcmut.bkjob.enums.ApplicationStatus;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.multipart.MultipartFile;
@@ -28,4 +32,7 @@ public interface ApplicationService {
     List<JobResponse> getTopAppliedJobs(int days, int limit);
 
     PageResponse<ApplicationResponse> getAllByRecruiter(UUID recruiterId, int page, int size);
+
+    PageResponse<ApplicationResponse> getFilterApplications(ApplicationFilterRequest request, int page, int size);
+    ApplicationDashboardResponse getApplicationDashboard();
 }

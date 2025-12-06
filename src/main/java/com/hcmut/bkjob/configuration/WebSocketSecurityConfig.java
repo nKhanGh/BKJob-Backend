@@ -48,11 +48,11 @@ public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer
                 if (StompCommand.CONNECT.equals(accessor.getCommand())) {
                     String token = accessor.getFirstNativeHeader("Authorization");
 
-                    log.info("🔍 CONNECT command received");
                     log.info("🔍 Authorization header: {}", token);
 
                     if (token != null && token.startsWith("Bearer ")) {
                         token = token.substring(7);
+                        log.info("Token: {}", token);
                         try{
                             SignedJWT signedJWT = jwtService.verifyToken(token, false);
                             String email = signedJWT.getJWTClaimsSet().getSubject();
@@ -65,7 +65,6 @@ public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer
 
                             log.info("✅ User found: {}", user.getId());
 
-                            // ✅ Tạo authentication với EMAIL (không phải userId)
                             UsernamePasswordAuthenticationToken auth =
                                     new UsernamePasswordAuthenticationToken(email, null, null);
 
