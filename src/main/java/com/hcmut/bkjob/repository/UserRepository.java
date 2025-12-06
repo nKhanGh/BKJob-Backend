@@ -3,8 +3,10 @@ package com.hcmut.bkjob.repository;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.UserStatus;
 import com.hcmut.bkjob.enums.UserType;
+import feign.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
@@ -21,5 +23,18 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     long countByTypeAndCreatedAtAfterAndStatus(UserType type, Instant createdAtBefore, UserStatus status);
     long countByTypeAndStatus(UserType userType, UserStatus status);
     List<User> findAllByEmailContainingIgnoreCase(String emailPart);
+    @Query("""
+        SELECT u FROM User u
+        LEFT JOIN u.recruiter r
+        LEFT JOIN u.jobSeeker j
+        WHERE (
+            LOWER(r.companyName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+            OR LOWER(j.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+            OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+        )
+        AND u.email <> :currentEmail
+    """)
+    List<User> searchUsers(@Param("keyword") String keyword,
+                           @Param("currentEmail") String currentEmail);
 
 }
