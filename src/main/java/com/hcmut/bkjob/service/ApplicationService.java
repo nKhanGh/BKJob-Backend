@@ -11,11 +11,12 @@ import com.hcmut.bkjob.enums.ApplicationStatus;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
 public interface ApplicationService {
-    ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile);
+    ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) throws IOException;
 
     ApplicationResponse updateApplicationStatus(UUID id, ApplicationStatus status);
 

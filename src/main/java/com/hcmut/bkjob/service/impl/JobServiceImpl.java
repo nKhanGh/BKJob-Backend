@@ -10,10 +10,7 @@ import com.hcmut.bkjob.dto.request.UserActionRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.*;
-import com.hcmut.bkjob.enums.JobStatus;
-import com.hcmut.bkjob.enums.ReportType;
-import com.hcmut.bkjob.enums.UserActionType;
-import com.hcmut.bkjob.enums.UserType;
+import com.hcmut.bkjob.enums.*;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.JobMapper;
@@ -35,8 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -59,6 +56,7 @@ public class JobServiceImpl implements JobService {
     private final JobViewService jobViewService;
     private final UserRepository userRepository;
     private final UserActionService userActionService;
+    private final ApplicationRepository applicationRepository;
 
     @Override
     public PageResponse<JobResponse> searchJobs(int page, int size, JobSearchRequest request, Instant postedAfter)
@@ -340,5 +338,86 @@ public class JobServiceImpl implements JobService {
                             .build()
             );
         }
+    }
+
+
+    @Override
+    public List<JobResponse> getRelativeJobByUserApplication(UUID userId) {
+        List<Application> applications = applicationRepository.findByJobSeeker_UserId(userId);
+        if (applications.isEmpty()) {
+            return List.of();
+        }
+
+        Set<UUID> appliedJobIds = applications.stream()
+                .map(a -> a.getJob().getId())
+                .collect(Collectors.toSet());
+
+        Set<UUID> industryIds = applications.stream()
+                .map(a -> a.getJob().getIndustry().getId())
+                .collect(Collectors.toSet());
+
+        Set<String> jobTypes = applications.stream()
+                .map(a -> a.getJob().getJobType().name())
+                .collect(Collectors.toSet());
+
+        Set<String> skills = applications.stream()
+                .flatMap(a -> a.getJob().getSkillRequired().stream())
+                .collect(Collectors.toSet());
+
+        String industryCsv = industryIds.isEmpty() ? ""
+                : industryIds.stream()
+                .map(UUID::toString)
+                .collect(Collectors.joining(","));
+
+        String jobTypesCsv = jobTypes.isEmpty() ? ""
+                : String.join(",", jobTypes);
+
+        String skillsJson;
+        try {
+            skillsJson = new ObjectMapper().writeValueAsString(skills);
+            if (skills.isEmpty()) {
+                skillsJson = "[]";
+            }
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+
+        String excludeCsv = appliedJobIds.isEmpty() ? ""
+                : appliedJobIds.stream()
+                .map(UUID::toString)
+                .collect(Collectors.joining(","));
+
+        List<String> jobIdStrings = jobRepository.findRelatedJobIdsForUser(
+                industryCsv,
+                jobTypesCsv,
+                skillsJson,
+                excludeCsv,
+                userId
+        );
+
+
+        if (jobIdStrings.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> jobIds = jobIdStrings.stream()
+                .map(UUID::fromString)
+                .collect(Collectors.toList());
+
+        Collections.shuffle(jobIds);
+
+        List<UUID> selectedIds = jobIds.stream()
+                .limit(10)
+                .toList();
+
+        return jobRepository.findAllById(selectedIds).stream()
+                .map(jobMapper::toResponse)
+                .toList();
+    }
+
+
+    @Override
+    public List<JobResponse> getRelativeJobByJob(UUID jobId) {
+        return List.of();
     }
 }

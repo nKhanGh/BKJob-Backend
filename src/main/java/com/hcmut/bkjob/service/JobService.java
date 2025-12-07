@@ -33,5 +33,8 @@ public interface JobService {
     void inactiveJob(UUID id, String reason);
     void migrateAllJobsToElastic();
 
+    List<JobResponse> getRelativeJobByUserApplication(UUID userId);
+    List<JobResponse> getRelativeJobByJob(UUID jobId);
+
 
 }

@@ -10,6 +10,7 @@ import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.ApplicationStatus;
+import com.hcmut.bkjob.enums.FolderName;
 import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
@@ -23,6 +24,7 @@ import com.hcmut.bkjob.repository.JobSeekerRepository;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.ApplicationService;
 import com.hcmut.bkjob.service.FileService;
+import com.hcmut.bkjob.service.S3Service;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -48,17 +51,17 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final JobSeekerRepository jobSeekerRepository;
     private final JobRepository jobRepository;
     private final ApplicationMapper applicationMapper;
-    private final FileService fileService;
     private final PageMapper pageMapper;
     private final JobMapper jobMapper;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final S3Service s3Service;
 
     @Override
-    public ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) {
+    public ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) throws IOException {
         String filePath = null;
         if(!(cvFile == null || cvFile.isEmpty()))
-            filePath = fileService.saveFile(cvFile);
+            filePath = s3Service.uploadFile(cvFile, FolderName.bkjobCv);
 
         JobSeeker jobSeeker = jobSeekerRepository.findById(jobSeekerId)
                 .orElseThrow(() -> new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND));

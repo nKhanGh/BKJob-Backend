@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.UUID;
 
 @RestController
@@ -26,7 +27,7 @@ public class ApplicationController {
             @PathVariable UUID jobId,
             @RequestParam("coverLetter") String coverLetter,
             @RequestPart(value = "cv") MultipartFile cvFile
-    ) {
+    ) throws IOException {
         // Lấy jobSeekerId từ service
         UUID jobSeekerId = userService.getMyInfo().getId();
 

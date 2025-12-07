@@ -115,4 +115,11 @@ public class JobController {
                 .message("Inactivate job successfully")
                 .build();
     }
+
+    @GetMapping("/relative/applications/{userId}")
+    public ApiResponse<List<JobResponse>> getRelativeByUserApplication(@PathVariable UUID userId) {
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobService.getRelativeJobByUserApplication(userId))
+                .build();
+    }
 }
