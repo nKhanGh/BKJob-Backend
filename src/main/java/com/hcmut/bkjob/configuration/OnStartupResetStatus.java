@@ -10,6 +10,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Set;
 
 @Component
@@ -33,6 +34,9 @@ public class OnStartupResetStatus {
 
         for (String key : keys) {
             String userId = key.replace("ws:user:", "");
+            String isOffline = redis.getValue(key);
+            if(Objects.equals(isOffline, "false"))
+                continue;
             redis.setValueNoExpire(key, "false");
             redis.setValueNoExpire("ws:lastSeen:" + userId, Instant.now().toString());
             messagingTemplate.convertAndSend("/topic/user.online",

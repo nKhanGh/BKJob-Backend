@@ -1,31 +1,46 @@
 package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.PageResponse;
+import com.hcmut.bkjob.dto.request.ApplicationFilterRequest;
+import com.hcmut.bkjob.dto.response.ApplicationDashboardResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.Application;
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
+import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.ApplicationStatus;
+import com.hcmut.bkjob.enums.FolderName;
+import com.hcmut.bkjob.enums.UserType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.ApplicationMapper;
 import com.hcmut.bkjob.mapper.JobMapper;
 import com.hcmut.bkjob.mapper.PageMapper;
+import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import com.hcmut.bkjob.repository.JobRepository;
 import com.hcmut.bkjob.repository.JobSeekerRepository;
+import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.ApplicationService;
 import com.hcmut.bkjob.service.FileService;
+import com.hcmut.bkjob.service.S3Service;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.type.internal.UserTypeSqlTypeAdapter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,15 +51,17 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final JobSeekerRepository jobSeekerRepository;
     private final JobRepository jobRepository;
     private final ApplicationMapper applicationMapper;
-    private final FileService fileService;
     private final PageMapper pageMapper;
     private final JobMapper jobMapper;
+    private final UserRepository userRepository;
+    private final UserMapper userMapper;
+    private final S3Service s3Service;
 
     @Override
-    public ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) {
+    public ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) throws IOException {
         String filePath = null;
         if(!(cvFile == null || cvFile.isEmpty()))
-            filePath = fileService.saveFile(cvFile);
+            filePath = s3Service.uploadFile(cvFile, FolderName.bkjobCv);
 
         JobSeeker jobSeeker = jobSeekerRepository.findById(jobSeekerId)
                 .orElseThrow(() -> new AppException(ErrorCode.JOB_SEEKER_NOT_FOUND));
@@ -131,5 +148,103 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .map(applicationMapper::toResponse);
 
         return pageMapper.toPageResponse(applicationPage);
+    }
+
+
+    @Override
+    public PageResponse<ApplicationResponse> getFilterApplications(ApplicationFilterRequest request, int page, int size) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        UUID userId = user.getId();
+
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Specification<Application> baseSpec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if(user.getType() == UserType.JOB_SEEKER)
+                predicates.add(cb.equal(root.join("jobSeeker", JoinType.LEFT).get("userId"), userId));
+
+            else if (user.getType() == UserType.RECRUITER)
+                predicates.add(cb.equal(root.join("job", JoinType.LEFT).join("recruiter", JoinType.LEFT).get("userId"), userId));
+
+            if(request.getApplicationStatus() != null)
+                predicates.add(cb.equal(root.get("status"), request.getApplicationStatus()));
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Specification<Application> keywordSpec = null;
+
+        if (request.getKeyword() != null && !request.getKeyword().trim().isEmpty()) {
+
+            String keyword = "%" + request.getKeyword().trim().toLowerCase() + "%";
+
+            keywordSpec = (root, query, cb) -> {
+
+                assert query != null;
+                query.distinct(true);
+
+                List<Predicate> orList = new ArrayList<>();
+
+                orList.add(
+                        cb.like(cb.lower(root.join("job", JoinType.LEFT).get("title")), keyword)
+                );
+
+                if (user.getType() == UserType.JOB_SEEKER) {
+                    Predicate recruiter = cb.like(
+                            cb.lower(root.join("job", JoinType.LEFT)
+                                    .join("recruiter", JoinType.LEFT)
+                                    .get("companyName")),
+                            keyword
+                    );
+                    orList.add(recruiter);
+                }
+
+                if (user.getType() == UserType.RECRUITER) {
+                    Predicate jobSeeker = cb.like(
+                            cb.lower(root.join("jobSeeker", JoinType.LEFT).get("fullName")),
+                            keyword
+                    );
+                    orList.add(jobSeeker);
+                }
+
+                return cb.or(orList.toArray(new Predicate[0]));
+            };
+        }
+
+
+        Specification<Application> specification = keywordSpec == null ? baseSpec : baseSpec.and(keywordSpec);
+
+        Page<Application>  applicationPage = applicationRepository.findAll(specification, pageable);
+        List<ApplicationResponse> items = applicationPage.getContent()
+                .stream()
+                .map(applicationMapper::toResponse)
+                .toList();
+
+        return PageResponse.<ApplicationResponse>builder()
+                .page(page)
+                .items(items)
+                .totalPages(applicationPage.getTotalPages())
+                .totalElements(applicationPage.getTotalElements())
+                .size(items.size())
+                .build();
+    }
+
+    @Override
+    public ApplicationDashboardResponse getApplicationDashboard() {
+        String email =  SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        UUID userId = user.getId();
+        long total = applicationRepository.countByJobSeeker_UserId(userId);
+        long pending =  applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.PENDING);
+        long accepted = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.ACCEPTED);
+        long rejected = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.REJECTED);
+        return ApplicationDashboardResponse.builder()
+                .acceptedCount(accepted)
+                .pendingCount(pending)
+                .rejectedCount(rejected)
+                .totalCount(total)
+                .build();
     }
 }

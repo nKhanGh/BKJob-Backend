@@ -5,6 +5,7 @@ import com.hcmut.bkjob.enums.ApplicationStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -13,7 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Repository
-public interface ApplicationRepository extends JpaRepository<Application, UUID> {
+public interface ApplicationRepository extends JpaRepository<Application, UUID>, JpaSpecificationExecutor<Application> {
     Integer countAllByJobId(UUID jobId);
 
     Page<Application> findAllByJobId(UUID jobId, Pageable pageable);
@@ -55,20 +56,13 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
     long countByIdAndCreatedAtBetween(UUID id, Instant fromDate, Instant toDate);
 
-//    @Query("""
-//        select count (*)
-//        from Application apply
-//        where apply.job.recruiter.userId = :userId
-//    """)
-//    long countByCompanyId(UUID userId);
     long countByJob_Recruiter_UserId(UUID userId);
     long countByJob_Recruiter_UserIdAndCreatedAtBetween(UUID userId, Instant fromDate, Instant toDate);
-//    @Query("""
-//    select count(*)
-//    from Application apply
-//    where apply.job.recruiter.userId = :userId and apply.createdAt >= :fromDate and apply.createdAt <= :toDate
-//""")
-//    long countByCompanyIdAndCreatedAtBetween(UUID userId, Instant fromDate, Instant toDate);
 
     long countByJob_Recruiter_UserIdAndUpdatedAtAfterAndStatus(UUID userId, Instant updatedAt, ApplicationStatus status);
+
+    long countByJobSeeker_UserId(UUID jobSeekerId);
+    long countByJobSeeker_UserIdAndStatus(UUID jobSeekerId, ApplicationStatus status);
+
+    List<Application> findByJobSeeker_UserId(UUID jobSeekerId);
 }

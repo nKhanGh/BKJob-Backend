@@ -17,4 +17,8 @@ public class ConversationDetailResponse {
     UUID id;
     boolean hasMore;
     PageResponse<MessageResponse> messages;
+    String otherUserAvatar;
+    UUID otherUserId;
+    String otherUserEmail;
+    String otherUserName;
 }

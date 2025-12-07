@@ -38,8 +38,6 @@ public class WebSocketEventListener {
     static final String USER_ONLINE_KEY = "ws:user:"; // userId -> true/false
     static final String LAST_SEEN_KEY = "ws:lastSeen:"; // userId -> timestamp
 
-    Map<String, String> onlineUsers = new ConcurrentHashMap<>();
-
     @Getter
     Map<String, Instant> lastSeen = new ConcurrentHashMap<>();
 
@@ -53,7 +51,7 @@ public class WebSocketEventListener {
             UUID userId = userRepository.findByEmail(email)
                     .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND)).getId();
             // 1. map session → user
-            redis.setValue(SESSION_KEY + sessionId, userId.toString(), 60, TimeUnit.SECONDS);
+            redis.setValue(SESSION_KEY + sessionId, userId.toString(), 24, TimeUnit.HOURS);
 
             // 2. user online
             redis.setValueNoExpire(USER_ONLINE_KEY + userId, "true");
@@ -110,8 +108,5 @@ public class WebSocketEventListener {
         return false; // simplified for now
     }
 
-    public Collection<String> getOnlineUsers() {
-        return onlineUsers.values();
-    }
 
 }

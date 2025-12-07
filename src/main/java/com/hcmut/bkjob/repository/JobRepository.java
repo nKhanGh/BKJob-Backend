@@ -2,9 +2,12 @@ package com.hcmut.bkjob.repository;
 
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.enums.JobStatus;
+import com.hcmut.bkjob.enums.JobType;
+import feign.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
@@ -29,6 +32,33 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
     List<Job> findAllByTitleContainingIgnoreCase(String title);
 
 
+    @Query(value = """
+    SELECT BIN_TO_UUID(j.id) FROM jobs j
+    WHERE j.status = 'ACTIVE'
+      AND (
+         (:industryCsv = '' OR FIND_IN_SET(BIN_TO_UUID(j.industry_id), :industryCsv) > 0)
+         OR (:jobTypesCsv = '' OR FIND_IN_SET(j.job_type, :jobTypesCsv) > 0)
+         OR (:skillsJson = '[]' OR JSON_OVERLAPS(j.skill_required, CAST(:skillsJson AS JSON)))
+      )
+      AND (:excludeCsv = '' OR FIND_IN_SET(BIN_TO_UUID(j.id), :excludeCsv) = 0)
+      AND NOT EXISTS (
+         SELECT 1 FROM applies a
+         WHERE a.job_id = j.id AND a.job_seeker_id = :userId
+      )
+""", nativeQuery = true)
+    List<String> findRelatedJobIdsForUser(
+            @Param("industryCsv") String industryCsv,
+            @Param("jobTypesCsv") String jobTypesCsv,
+            @Param("skillsJson") String skillsJson,
+            @Param("excludeCsv") String excludeCsv,
+            @Param("userId") UUID userId
+    );
 
 
+    @Query(value = "SELECT BIN_TO_UUID(j.id) FROM jobs j WHERE j.status = 'ACTIVE' LIMIT 10",
+            nativeQuery = true)
+    List<String> testGetActiveJobIds();
 }
+
+
+

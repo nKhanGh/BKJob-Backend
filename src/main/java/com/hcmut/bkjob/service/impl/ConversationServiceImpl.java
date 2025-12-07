@@ -124,13 +124,19 @@ public class ConversationServiceImpl implements ConversationService {
         UUID userId = userService.getMyInfo().getId();
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
-        log.info(conversation.getId().toString(), conversation.getMessages().stream().map(mes -> mes.getContent()).toList());
         if (!conversation.containsUser(userId)) {
             throw new AppException(ErrorCode.UNAUTHORIZATION);
         }
-
-
-        return returnConversation(conversation, userId, before, size);
+        boolean hasMore = false;
+        PageResponse<MessageResponse> pageResponse = getMessageInConversation(conversation, userId, before, size);
+        if (!pageResponse.getItems().isEmpty()) {
+            hasMore = messageRepository.existsOlderMessages(conversation.getId(), pageResponse.getItems().getLast().getCreatedAt());
+        }
+        return ConversationDetailResponse.builder()
+                .id(conversation.getId())
+                .messages(pageResponse)
+                .hasMore(hasMore)
+                .build();
     }
 
     @Override
@@ -145,17 +151,27 @@ public class ConversationServiceImpl implements ConversationService {
                     .build();
             return conversationRepository.save(newConv);
         });
-        log.info("conversation with receiverId = {}, before = {}, size = {}", receiverId, before, size);
-        return returnConversation(conversation, senderId, before, size);
+        boolean hasMore = false;
+        PageResponse<MessageResponse> pageResponse = getMessageInConversation(conversation, senderId, before, size);
+        if (!pageResponse.getItems().isEmpty()) {
+            hasMore = messageRepository.existsOlderMessages(conversation.getId(), pageResponse.getItems().getLast().getCreatedAt());
+        }
+        return ConversationDetailResponse.builder()
+                .id(conversation.getId())
+                .messages(pageResponse)
+                .hasMore(hasMore)
+                .otherUserEmail(receiver.getEmail())
+                .otherUserName(receiver.getJobSeeker() != null ?  receiver.getJobSeeker().getFullName() : receiver.getRecruiter().getCompanyName())
+                .otherUserAvatar(receiver.getAvatarUrl())
+                .otherUserId(receiver.getId())
+                .build();
     }
 
-    private ConversationDetailResponse returnConversation(Conversation conversation, UUID senderId, Instant before, int size) {
-        User otherUser = conversation.getOtherUser(senderId);
+    private PageResponse<MessageResponse> getMessageInConversation(Conversation conversation, UUID senderId, Instant before, int size) {
         before = before != null ? before : Instant.now();
 
         List<Message> messages = messageRepository.findMessagesBefore(conversation.getId(), before, size);
-        boolean hasMore = false;
-        log.info("aaaaaaa");
+
         List<MessageResponse> messageResponses = List.of();
         if (!messages.isEmpty()) {
             messageResponses = messages.stream().map(msg -> MessageResponse.builder()
@@ -169,19 +185,13 @@ public class ConversationServiceImpl implements ConversationService {
                     .readAt(msg.getReadAt())
                     .isCurrentUser(msg.getSender().getId().equals(senderId))
                     .build()).toList();
-            hasMore = messageRepository.existsOlderMessages(conversation.getId(), messages.getLast().getCreatedAt());
+
         }
-        log.info("ddddddd");
-        PageResponse<MessageResponse> pageResponse = PageResponse.<MessageResponse>builder()
+        return PageResponse.<MessageResponse>builder()
                 .items(messageResponses)
                 .size(messageResponses.size())
                 .build();
-        log.info("ccccccc");
-        return ConversationDetailResponse.builder()
-                .id(conversation.getId())
-                .messages(pageResponse)
-                .hasMore(hasMore)
-                .build();
+
     }
 
 }
