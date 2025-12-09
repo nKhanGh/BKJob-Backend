@@ -4,6 +4,8 @@ import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.UserStatus;
 import com.hcmut.bkjob.enums.UserType;
 import feign.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -36,5 +38,16 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     """)
     List<User> searchUsers(@Param("keyword") String keyword,
                            @Param("currentEmail") String currentEmail);
+
+
+    @Query("""
+        SELECT r.user
+        FROM Recruiter r
+        LEFT JOIN r.jobs j
+        LEFT JOIN j.applications a
+        GROUP BY r.user
+        ORDER BY COUNT(a) DESC
+    """)
+    Page<User> rankingCompanyByApplications(Pageable pageable);
 
 }

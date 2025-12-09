@@ -1,6 +1,7 @@
 package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.IndustryRequest;
 import com.hcmut.bkjob.dto.response.IndustryResponse;
 import com.hcmut.bkjob.service.IndustryService;
@@ -18,10 +19,17 @@ public class IndustryController {
 
     private final IndustryService industryService;
 
-    @GetMapping
-    public ApiResponse<List<IndustryResponse>> getAllIndustries() {
+    @GetMapping("/all")
+    public ApiResponse<List<IndustryResponse>> getAllIndustries(){
         return ApiResponse.<List<IndustryResponse>>builder()
                 .result(industryService.getAllIndustries())
+                .build();
+    }
+
+    @GetMapping
+    public ApiResponse<PageResponse<IndustryResponse>> getIndustries(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.<PageResponse<IndustryResponse>>builder()
+                .result(industryService.getIndustries(page, size))
                 .build();
     }
 

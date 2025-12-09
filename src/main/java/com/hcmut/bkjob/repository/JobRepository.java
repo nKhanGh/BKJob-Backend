@@ -54,10 +54,29 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
             @Param("userId") UUID userId
     );
 
+    @Query(value = """
+        SELECT j
+        FROM Job j 
+        WHERE j.industry.id = :industryId
+          AND j.jobType = :jobType
+          AND j.id <> :jobId
+        ORDER BY function('RAND')
+        """)
+    List<Job> findRandomRelatedJobsByJob(
+            @Param("industryId") UUID industryId,
+            @Param("jobType") JobType jobType,
+            @Param("jobId") UUID jobId,
+            Pageable pageable
+    );
 
-    @Query(value = "SELECT BIN_TO_UUID(j.id) FROM jobs j WHERE j.status = 'ACTIVE' LIMIT 10",
-            nativeQuery = true)
-    List<String> testGetActiveJobIds();
+    @Query("""
+        select j from Job j
+        where j.industry.id in :industryIds
+        order by function('RAND')
+""")
+    List<Job> findRandomRelatedJobsByJobs(
+            @Param("industryIds") List<UUID> industryIds, Pageable pageable
+    );
 }
 
 

@@ -1,6 +1,7 @@
 package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.response.SavedJobResponse;
 import com.hcmut.bkjob.service.SavedJobService;
 import com.hcmut.bkjob.service.UserService;
@@ -20,18 +21,21 @@ public class SavedJobController {
 
     @PostMapping("/{jobId}/toggle")
     public ApiResponse<Map<String, Boolean>> toggleSavedJob(
-            @PathVariable UUID jobId,
-            @RequestParam UUID userId) {
+            @PathVariable UUID jobId) {
+        UUID userId = userService.getMyInfo().getId();
         return ApiResponse.<Map<String, Boolean>>builder()
                 .result(savedJobService.toggleSavedJob(userId, jobId))
                 .build();
     }
 
     @GetMapping
-    public ApiResponse<List<SavedJobResponse>> getSavedJobsByUser() {
+    public ApiResponse<PageResponse<SavedJobResponse>> getSavedJobsByUser(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
         UUID userId = userService.getMyInfo().getId();
-        return ApiResponse.<List<SavedJobResponse>>builder()
-                .result(savedJobService.getSavedJobsByUser(userId))
+        return ApiResponse.<PageResponse<SavedJobResponse>>builder()
+                .result(savedJobService.getSavedJobsByUser(userId, page, size))
                 .build();
     }
 }

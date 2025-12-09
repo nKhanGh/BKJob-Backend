@@ -3,9 +3,14 @@ package com.hcmut.bkjob.mapper;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.*;
+import com.hcmut.bkjob.exception.AppException;
+import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import com.hcmut.bkjob.repository.JobViewRepository;
+import com.hcmut.bkjob.repository.SavedJobRepository;
+import com.hcmut.bkjob.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,8 +21,15 @@ public class JobMapper {
     private final ApplicationRepository applicationRepository;
     private final AddressMapper addressMapper;
     private final JobViewRepository jobViewRepository;
+    private final SavedJobRepository savedJobRepository;
+    private final UserRepository userRepository;
+
 
     public JobResponse toResponse(Job job) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        boolean isSaved = savedJobRepository.existsByJobSeeker_User_IdAndJob_Id(user.getId(), job.getId());
+        boolean isApplied = applicationRepository.existsByJobSeeker_UserIdAndJobId(user.getId(), job.getId());
         return JobResponse.builder()
                 .id(job.getId())
                 .title(job.getTitle())
@@ -39,6 +51,8 @@ public class JobMapper {
                 .recruiter(userMapper.toResponse(job.getRecruiter().getUser()))
                 .industry(industryMapper.toResponse(job.getIndustry()))
                 .address(addressMapper.toResponse(job.getAddress()))
+                .isSaved(isSaved)
+                .isApplied(isApplied)
                 .build();
     }
 

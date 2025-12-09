@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.service.impl;
 
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.response.SavedJobResponse;
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
@@ -12,6 +13,9 @@ import com.hcmut.bkjob.repository.JobSeekerRepository;
 import com.hcmut.bkjob.repository.SavedJobRepository;
 import com.hcmut.bkjob.service.SavedJobService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,9 +59,16 @@ public class SavedJobServiceImpl implements SavedJobService {
     }
 
     @Override
-    public List<SavedJobResponse> getSavedJobsByUser(UUID userId) {
-        return savedJobRepository.findByJobSeeker_User_Id(userId).stream()
-                .map(savedJobMapper::toResponse)
-                .toList();
+    public PageResponse<SavedJobResponse> getSavedJobsByUser(UUID userId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<SavedJob> savedJobs = savedJobRepository.findByJobSeeker_User_Id(userId, pageable);
+
+        return PageResponse.<SavedJobResponse>builder()
+                .items(savedJobs.getContent().stream().map(savedJobMapper::toResponse).toList())
+                .page(page)
+                .size(savedJobs.getSize())
+                .totalElements(savedJobs.getTotalElements())
+                .totalPages(savedJobs.getTotalPages())
+                .build();
     }
 }

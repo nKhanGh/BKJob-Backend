@@ -35,6 +35,5 @@ public interface JobService {
 
     List<JobResponse> getRelativeJobByUserApplication(UUID userId);
     List<JobResponse> getRelativeJobByJob(UUID jobId);
-
-
+    List<JobResponse> getRelativeJobBySavedJobs(UUID userId);
 }

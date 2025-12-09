@@ -1,6 +1,7 @@
 package com.hcmut.bkjob.controller;
 
 import com.hcmut.bkjob.dto.ApiResponse;
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.RecruiterRequest;
 import com.hcmut.bkjob.dto.request.RecruiterUpdateRequest;
 import com.hcmut.bkjob.dto.response.UserCreationResponse;
@@ -37,6 +38,16 @@ public class RecruiterController {
             ) throws IOException {
         return ApiResponse.<UserResponse>builder()
                 .result(recruiterService.update(userId, request, avatar,  adminResetAvatar))
+                .build();
+    }
+
+    @GetMapping("ranking/application")
+    ApiResponse<PageResponse<UserResponse>> getCompanyRankingByApplications(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "9") int size
+            ){
+        return ApiResponse.<PageResponse<UserResponse>>builder()
+                .result(recruiterService.rankingCompanyByApplication(page, size))
                 .build();
     }
 }

@@ -57,6 +57,7 @@ public class JobServiceImpl implements JobService {
     private final UserRepository userRepository;
     private final UserActionService userActionService;
     private final ApplicationRepository applicationRepository;
+    private final SavedJobRepository savedJobRepository;
 
     @Override
     public PageResponse<JobResponse> searchJobs(int page, int size, JobSearchRequest request, Instant postedAfter)
@@ -418,6 +419,25 @@ public class JobServiceImpl implements JobService {
 
     @Override
     public List<JobResponse> getRelativeJobByJob(UUID jobId) {
-        return List.of();
+        Job job = jobRepository.findById(jobId).orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
+
+        UUID industry = job.getIndustry().getId();
+        JobType jobType = job.getJobType();
+
+        List<Job> relatedJobs = jobRepository.findRandomRelatedJobsByJob(industry, jobType, jobId, PageRequest.of(0, 10));
+
+        return relatedJobs.stream().map(jobMapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    public List<JobResponse> getRelativeJobBySavedJobs(UUID userId) {
+        List<SavedJob> savedJobs = savedJobRepository.findByJobSeeker_User_Id(userId);
+        if (savedJobs.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> setIndustryId = savedJobs.stream().map(s -> s.getJob().getIndustry().getId()).collect(Collectors.toSet());
+        List<Job> results = jobRepository.findRandomRelatedJobsByJobs(setIndustryId.stream().toList(), PageRequest.of(0,10));
+        return results.stream().map(jobMapper::toResponse).toList();
     }
 }
