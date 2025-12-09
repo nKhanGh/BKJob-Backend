@@ -20,6 +20,7 @@ public class IndustryMapper {
                 .iconUrl(industry.getIconUrl())
                 .isActive(industry.isActive())
                 .jobCount(jobRepository.countByIndustryId(industry.getId()))
+                .icon(industry.getIcon())
                 .build();
     }
 
@@ -29,6 +30,7 @@ public class IndustryMapper {
                 .description(request.getDescription())
                 .iconUrl(request.getIconUrl())
                 .isActive(request.isActive())
+                .icon(request.getIcon())
                 .build();
     }
 }

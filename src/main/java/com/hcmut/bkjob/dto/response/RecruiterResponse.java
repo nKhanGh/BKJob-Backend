@@ -15,7 +15,7 @@ public class RecruiterResponse {
     private String companyName;
     private AddressResponse address;
     private String description;
-    private String employeeSize;
+    private String employeesSize;
     private List<IndustryResponse> industries;
     private long applicationCount;
 }

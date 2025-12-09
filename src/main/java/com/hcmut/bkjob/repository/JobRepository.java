@@ -77,6 +77,8 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
     List<Job> findRandomRelatedJobsByJobs(
             @Param("industryIds") List<UUID> industryIds, Pageable pageable
     );
+
+    Page<Job> findByRecruiter_UserIdAndStatus(UUID recruiterId, JobStatus status, Pageable pageable);
 }
 
 

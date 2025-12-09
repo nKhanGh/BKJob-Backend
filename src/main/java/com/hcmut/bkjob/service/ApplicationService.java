@@ -2,6 +2,7 @@ package com.hcmut.bkjob.service;
 
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.ApplicationFilterRequest;
+import com.hcmut.bkjob.dto.request.ApplicationRecruiterFilterRequest;
 import com.hcmut.bkjob.dto.request.UserFilterRequest;
 import com.hcmut.bkjob.dto.response.ApplicationDashboardResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
@@ -35,5 +36,6 @@ public interface ApplicationService {
     PageResponse<ApplicationResponse> getAllByRecruiter(UUID recruiterId, int page, int size);
 
     PageResponse<ApplicationResponse> getFilterApplications(ApplicationFilterRequest request, int page, int size);
+    PageResponse<ApplicationResponse> getFilterApplicationsForRecruiter(ApplicationRecruiterFilterRequest request, int page, int size);
     ApplicationDashboardResponse getApplicationDashboard();
 }

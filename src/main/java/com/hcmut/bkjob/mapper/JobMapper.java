@@ -3,6 +3,7 @@ package com.hcmut.bkjob.mapper;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.*;
+import com.hcmut.bkjob.enums.JobStatus;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.ApplicationRepository;
@@ -70,7 +71,7 @@ public class JobMapper {
                 .yearExperienceRequired(request.getYearExperienceRequired())
                 .educationRequired(request.getEducationRequired())
                 .skillRequired(request.getSkillRequired())
-                .status(request.getStatus())
+                .status(JobStatus.ACTIVE)
                 .applicationDeadline(request.getApplicationDeadline())
                 .recruiter(recruiter)
                 .industry(industry)

@@ -440,4 +440,10 @@ public class JobServiceImpl implements JobService {
         List<Job> results = jobRepository.findRandomRelatedJobsByJobs(setIndustryId.stream().toList(), PageRequest.of(0,10));
         return results.stream().map(jobMapper::toResponse).toList();
     }
+
+    @Override
+    public List<JobResponse> getActiveJobByRecruiter(UUID recruiterId) {
+        return jobRepository.findByRecruiter_UserIdAndStatus(recruiterId, JobStatus.ACTIVE, PageRequest.of(0,10)).getContent()
+                .stream().map(jobMapper::toResponse).toList();
+    }
 }

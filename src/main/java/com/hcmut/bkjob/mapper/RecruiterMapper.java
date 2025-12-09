@@ -22,7 +22,7 @@ public class RecruiterMapper {
                 .companyName(recruiter.getCompanyName())
                 .address(addressMapper.toResponse(recruiter.getAddress()))
                 .description(recruiter.getDescription())
-                .employeeSize(recruiter.getEmployeesSize())
+                .employeesSize(recruiter.getEmployeesSize())
                 .industries(recruiter.getIndustries().stream().map(industryMapper::toResponse).toList())
                 .applicationCount(applicationRepository.countByRecruiter(recruiter.getUserId()))
                 .build();

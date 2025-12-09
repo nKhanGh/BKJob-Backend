@@ -139,4 +139,11 @@ public class JobController {
                 .result(jobService.getRelativeJobBySavedJobs(userId))
                 .build();
     }
+
+    @GetMapping("/recruiter/{recruiterId}")
+    public ApiResponse<List<JobResponse>> getActiveJobByRecruiter(@PathVariable UUID recruiterId) {
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobService.getActiveJobByRecruiter(recruiterId))
+                .build();
+    }
 }

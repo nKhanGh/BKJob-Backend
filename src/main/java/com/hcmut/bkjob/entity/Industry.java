@@ -22,6 +22,8 @@ public class Industry extends BaseEntity {
     private String description;
     private String iconUrl;
     private boolean isActive;
+    private String icon;
+
 
     @OneToMany(mappedBy = "industry")
     private List<Job> jobs;

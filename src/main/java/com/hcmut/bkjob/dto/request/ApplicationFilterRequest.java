@@ -12,5 +12,4 @@ import lombok.experimental.FieldDefaults;
 public class ApplicationFilterRequest {
     String keyword;
     ApplicationStatus applicationStatus;
-
 }

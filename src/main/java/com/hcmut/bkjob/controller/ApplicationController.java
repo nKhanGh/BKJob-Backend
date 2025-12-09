@@ -3,6 +3,7 @@ package com.hcmut.bkjob.controller;
 import com.hcmut.bkjob.dto.ApiResponse;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.ApplicationFilterRequest;
+import com.hcmut.bkjob.dto.request.ApplicationRecruiterFilterRequest;
 import com.hcmut.bkjob.dto.response.ApplicationDashboardResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.enums.ApplicationStatus;
@@ -121,6 +122,17 @@ public class ApplicationController {
     ){
         return ApiResponse.<PageResponse<ApplicationResponse>>builder()
                 .result(applicationService.getFilterApplications(request, page, size))
+                .build();
+    }
+
+    @GetMapping("/filter/recruiter")
+    public ApiResponse<PageResponse<ApplicationResponse>> getFilterRecruiter(
+            ApplicationRecruiterFilterRequest request,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponse.<PageResponse<ApplicationResponse>>builder()
+                .result(applicationService.getFilterApplicationsForRecruiter(request, page, size))
                 .build();
     }
 
