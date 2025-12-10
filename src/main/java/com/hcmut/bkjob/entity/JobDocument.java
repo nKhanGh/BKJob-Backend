@@ -54,4 +54,10 @@ public class JobDocument {
 
     @Field(type = FieldType.Keyword, name = "province")
     private String province;
+
+    @Field(type = FieldType.Keyword, name = "recruiterId")
+    private String recruiterId;
+
+    @Field(type = FieldType.Keyword, name = "status")
+    private String status;
 }

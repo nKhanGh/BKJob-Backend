@@ -79,6 +79,17 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
     );
 
     Page<Job> findByRecruiter_UserIdAndStatus(UUID recruiterId, JobStatus status, Pageable pageable);
+
+    @Query(
+            value = "SELECT * FROM jobs j WHERE j.id IN :ids ORDER BY FIELD(j.id, :ids)",
+            nativeQuery = true
+    )
+    List<Job> findAllInOrder(@Param("ids") List<UUID> ids);
+
+    List<Job> findAllByStatus(JobStatus status);
+
+    @Query("SELECT j FROM Job j WHERE j.status = 'ACTIVE' AND j.applicationDeadline < :today")
+    List<Job> findExpiredJobs(@Param("today") LocalDate today);
 }
 
 

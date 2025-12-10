@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.request.JobSearchRequest;
+import com.hcmut.bkjob.dto.request.JobSearchRequestForRecruiter;
 import com.hcmut.bkjob.dto.request.UserActionRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
@@ -31,6 +32,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
 
+import java.lang.annotation.Native;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -194,6 +196,92 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
+    public PageResponse<JobResponse> searchJobsForRecruiter(int page, int size, JobSearchRequestForRecruiter request) {
+
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getType() != UserType.RECRUITER)
+            throw new AppException(ErrorCode.UNAUTHORIZATION);
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        NativeQuery query = NativeQuery.builder()
+                .withQuery(q -> q.bool(b -> {
+
+                    b.filter(f -> f.term(t -> t
+                            .field("recruiterId")
+                            .value(user.getId().toString())
+                    ));
+
+
+                    if (request.getKeyword() != null && !request.getKeyword().isBlank()) {
+                        b.must(m -> m.match(mt -> mt
+                                .field("title")
+                                .query(request.getKeyword())
+                                .fuzziness("AUTO")
+                                .minimumShouldMatch("70%")
+                        ));
+                    }
+
+                    if (request.getStatus() != null && !request.getStatus().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("status")
+                                .value(request.getStatus())
+                        ));
+                    }
+
+                    if (request.getType() != null && !request.getType().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("jobType")
+                                .value(request.getType())
+                        ));
+                    }
+
+                    if (request.getWorkLocation() != null && !request.getWorkLocation().isBlank()) {
+                        b.filter(f -> f.term(t -> t
+                                .field("workLocation")
+                                .value(request.getWorkLocation())
+                        ));
+                    }
+                    return b;
+                }))
+                .withPageable(pageable)
+                .build();
+
+        SearchHits<JobDocument> searchHits = elasticsearchTemplate.search(query, JobDocument.class);
+
+        if (searchHits.isEmpty()) {
+            return PageResponse.<JobResponse>builder()
+                    .items(List.of())
+                    .page(page)
+                    .size(size)
+                    .totalElements(0)
+                    .totalPages(0)
+                    .build();
+        }
+
+        List<UUID> orderedIds = searchHits.getSearchHits()
+                .stream()
+                .map(hit -> UUID.fromString(hit.getContent().getId()))
+                .toList();
+
+        List<Job> jobs = jobRepository.findAllById(orderedIds);
+
+        long totalHits = searchHits.getTotalHits();
+
+        return PageResponse.<JobResponse>builder()
+                .items(jobs.stream().map(jobMapper::toResponse).toList())
+                .page(page)
+                .size(size)
+                .totalElements(totalHits)
+                .totalPages((int) Math.ceil((double) totalHits / size))
+                .build();
+    }
+
+
+    @Override
     @Transactional
     public JobResponse createJob(JobRequest request) {
         UUID userId = userService.getMyInfo().getId();
@@ -269,8 +357,9 @@ public class JobServiceImpl implements JobService {
                 .orElseThrow(() -> new AppException(ErrorCode.JOB_NOT_FOUND));
         String actorEmail = SecurityContextHolder.getContext().getAuthentication().getName();
         User actor = userRepository.findByEmail(actorEmail).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        if(actor.getType() != UserType.ADMIN && actor.getId() != job.getRecruiter().getUserId())
+        if(actor.getType() != UserType.ADMIN && !Objects.equals(actor.getId(), job.getRecruiter().getUserId())){
             throw new AppException(ErrorCode.UNAUTHORIZATION);
+        }
         Industry industry = industryRepository.findById(request.getIndustryId())
                 .orElseThrow(() -> new AppException(ErrorCode.INDUSTRY_NOT_FOUND));
         Address address = addressRepository.findById(request.getAddressId())
@@ -312,6 +401,7 @@ public class JobServiceImpl implements JobService {
 
         List<JobDocument> elasticJobs = allJobs.stream()
                 .map(jobMapper::toDocument).toList();
+        log.info(elasticJobs.get(0).getRecruiterId().toString());
         jobDocumentRepository.saveAll(elasticJobs);
     }
 

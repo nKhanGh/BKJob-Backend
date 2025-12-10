@@ -75,5 +75,5 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID>,
     WHERE a.job.recruiter.userId = :recruiterId
 """)
     Long countByRecruiter(@Param("recruiterId") UUID recruiterId);
-
+    Long countByJob_Recruiter_UserIdAndStatus(UUID jobSeekerId, ApplicationStatus status);
 }

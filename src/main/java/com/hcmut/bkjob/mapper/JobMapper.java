@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+
 @Component
 @RequiredArgsConstructor
 public class JobMapper {
@@ -92,7 +94,17 @@ public class JobMapper {
         job.setYearExperienceRequired(request.getYearExperienceRequired());
         job.setEducationRequired(request.getEducationRequired());
         job.setSkillRequired(request.getSkillRequired());
-        job.setStatus(request.getStatus());
+        LocalDate newDeadline = request.getApplicationDeadline();
+        LocalDate today = LocalDate.now();
+
+        if (newDeadline.isBefore(today)) {
+            job.setStatus(JobStatus.INACTIVE);
+        } else {
+            if(request.getStatus() != null)
+                job.setStatus(request.getStatus());
+            else
+                job.setStatus(JobStatus.ACTIVE);
+        }
         job.setApplicationDeadline(request.getApplicationDeadline());
         job.setRecruiter(recruiter);
         job.setIndustry(industry);
@@ -113,6 +125,8 @@ public class JobMapper {
                 .postedDate(job.getCreatedAt())
                 .district(job.getAddress().getDistrict())
                 .province(job.getAddress().getProvince())
+                .recruiterId(job.getRecruiter().getUserId().toString())
+                .status(job.getStatus().name())
                 .build();
     }
 }

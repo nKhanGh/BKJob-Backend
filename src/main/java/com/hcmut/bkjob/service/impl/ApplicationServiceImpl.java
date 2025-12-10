@@ -237,10 +237,21 @@ public class ApplicationServiceImpl implements ApplicationService {
         String email =  SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         UUID userId = user.getId();
-        long total = applicationRepository.countByJobSeeker_UserId(userId);
-        long pending =  applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.PENDING);
-        long accepted = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.ACCEPTED);
-        long rejected = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.REJECTED);
+        long total = 0;
+        long pending = 0;
+        long accepted = 0;
+        long rejected = 0;
+        if(user.getType() == UserType.JOB_SEEKER){
+             total = applicationRepository.countByJobSeeker_UserId(userId);
+             pending =  applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.PENDING);
+             accepted = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.ACCEPTED);
+             rejected = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.REJECTED);
+        } else if (user.getType() == UserType.RECRUITER){
+            total = applicationRepository.countByRecruiter(userId);
+            pending  = applicationRepository.countByJob_Recruiter_UserIdAndStatus(userId, ApplicationStatus.PENDING);
+            accepted = applicationRepository.countByJob_Recruiter_UserIdAndStatus(userId, ApplicationStatus.ACCEPTED);
+            rejected =  applicationRepository.countByJob_Recruiter_UserIdAndStatus(userId, ApplicationStatus.REJECTED);
+        }
         return ApplicationDashboardResponse.builder()
                 .acceptedCount(accepted)
                 .pendingCount(pending)
@@ -271,6 +282,10 @@ public class ApplicationServiceImpl implements ApplicationService {
             if(request.isHasCoverLetter()){
                 predicates.add(cb.isNotNull(root.get("coverLetter")));
                 predicates.add(cb.notEqual(root.get("coverLetter"), ""));
+            }
+
+            if(request.getIndustryId() != null){
+                predicates.add(cb.equal(root.get("job").get("industry").get("id"), request.getIndustryId()));
             }
 
             return  cb.and(predicates.toArray(new Predicate[0]));

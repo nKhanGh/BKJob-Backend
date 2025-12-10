@@ -6,6 +6,7 @@ import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.InactivateRequest;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.request.JobSearchRequest;
+import com.hcmut.bkjob.dto.request.JobSearchRequestForRecruiter;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.service.JobRecommendationStrategy;
 import com.hcmut.bkjob.service.JobService;
@@ -37,6 +38,17 @@ public class JobController {
     ) throws JsonProcessingException {
         return ApiResponse.<PageResponse<JobResponse>>builder()
                 .result(jobService.searchJobs(page, size, request, postedAfter))
+                .build();
+    }
+
+    @GetMapping("/search/recruiter")
+    public ApiResponse<PageResponse<JobResponse>> searchJobByRecruiter(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            JobSearchRequestForRecruiter request
+            ){
+        return ApiResponse.<PageResponse<JobResponse>>builder()
+                .result(jobService.searchJobsForRecruiter(page, size, request))
                 .build();
     }
 
