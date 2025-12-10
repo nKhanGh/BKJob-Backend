@@ -3,10 +3,18 @@ package com.hcmut.bkjob.mapper;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.entity.*;
+import com.hcmut.bkjob.enums.JobStatus;
+import com.hcmut.bkjob.exception.AppException;
+import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.ApplicationRepository;
 import com.hcmut.bkjob.repository.JobViewRepository;
+import com.hcmut.bkjob.repository.SavedJobRepository;
+import com.hcmut.bkjob.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
 
 @Component
 @RequiredArgsConstructor
@@ -16,8 +24,15 @@ public class JobMapper {
     private final ApplicationRepository applicationRepository;
     private final AddressMapper addressMapper;
     private final JobViewRepository jobViewRepository;
+    private final SavedJobRepository savedJobRepository;
+    private final UserRepository userRepository;
+
 
     public JobResponse toResponse(Job job) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        boolean isSaved = savedJobRepository.existsByJobSeeker_User_IdAndJob_Id(user.getId(), job.getId());
+        boolean isApplied = applicationRepository.existsByJobSeeker_UserIdAndJobId(user.getId(), job.getId());
         return JobResponse.builder()
                 .id(job.getId())
                 .title(job.getTitle())
@@ -39,6 +54,8 @@ public class JobMapper {
                 .recruiter(userMapper.toResponse(job.getRecruiter().getUser()))
                 .industry(industryMapper.toResponse(job.getIndustry()))
                 .address(addressMapper.toResponse(job.getAddress()))
+                .isSaved(isSaved)
+                .isApplied(isApplied)
                 .build();
     }
 
@@ -56,7 +73,7 @@ public class JobMapper {
                 .yearExperienceRequired(request.getYearExperienceRequired())
                 .educationRequired(request.getEducationRequired())
                 .skillRequired(request.getSkillRequired())
-                .status(request.getStatus())
+                .status(JobStatus.ACTIVE)
                 .applicationDeadline(request.getApplicationDeadline())
                 .recruiter(recruiter)
                 .industry(industry)
@@ -77,7 +94,17 @@ public class JobMapper {
         job.setYearExperienceRequired(request.getYearExperienceRequired());
         job.setEducationRequired(request.getEducationRequired());
         job.setSkillRequired(request.getSkillRequired());
-        job.setStatus(request.getStatus());
+        LocalDate newDeadline = request.getApplicationDeadline();
+        LocalDate today = LocalDate.now();
+
+        if (newDeadline.isBefore(today)) {
+            job.setStatus(JobStatus.INACTIVE);
+        } else {
+            if(request.getStatus() != null)
+                job.setStatus(request.getStatus());
+            else
+                job.setStatus(JobStatus.ACTIVE);
+        }
         job.setApplicationDeadline(request.getApplicationDeadline());
         job.setRecruiter(recruiter);
         job.setIndustry(industry);
@@ -98,6 +125,8 @@ public class JobMapper {
                 .postedDate(job.getCreatedAt())
                 .district(job.getAddress().getDistrict())
                 .province(job.getAddress().getProvince())
+                .recruiterId(job.getRecruiter().getUserId().toString())
+                .status(job.getStatus().name())
                 .build();
     }
 }

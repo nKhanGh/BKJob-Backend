@@ -1,5 +1,6 @@
 package com.hcmut.bkjob.entity;
 
+import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -34,4 +35,16 @@ public class Recruiter extends BaseEntity {
     @ManyToOne
     @JoinColumn(name = "address_id") // FK trỏ về Address
     private Address address;
+
+    String employeesSize;
+
+    @ManyToMany
+    @JoinTable(
+            name = "recruiter_industries",
+            joinColumns = @JoinColumn(name = "recruiter_id"),
+            inverseJoinColumns = @JoinColumn(name = "industry_id")
+    )
+    private List<Industry> industries;
+
+
 }

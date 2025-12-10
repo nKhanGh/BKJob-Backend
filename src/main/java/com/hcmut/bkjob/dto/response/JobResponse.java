@@ -32,6 +32,9 @@ public class JobResponse {
     private Integer viewCount;
     private Integer applicationCount;
 
+    private boolean isSaved;
+    private boolean isApplied;
+
     private UserResponse recruiter;
 
     private IndustryResponse industry;

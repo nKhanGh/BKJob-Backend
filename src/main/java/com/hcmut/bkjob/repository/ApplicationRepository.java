@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
@@ -65,4 +66,14 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID>,
     long countByJobSeeker_UserIdAndStatus(UUID jobSeekerId, ApplicationStatus status);
 
     List<Application> findByJobSeeker_UserId(UUID jobSeekerId);
+    boolean existsByJobSeeker_UserIdAndJobId(UUID jobSeekerId, UUID jobId);
+
+
+    @Query("""
+    SELECT COUNT(a)
+    FROM Application a
+    WHERE a.job.recruiter.userId = :recruiterId
+""")
+    Long countByRecruiter(@Param("recruiterId") UUID recruiterId);
+    Long countByJob_Recruiter_UserIdAndStatus(UUID jobSeekerId, ApplicationStatus status);
 }

@@ -54,10 +54,42 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
             @Param("userId") UUID userId
     );
 
+    @Query(value = """
+        SELECT j
+        FROM Job j 
+        WHERE j.industry.id = :industryId
+          AND j.jobType = :jobType
+          AND j.id <> :jobId
+        ORDER BY function('RAND')
+        """)
+    List<Job> findRandomRelatedJobsByJob(
+            @Param("industryId") UUID industryId,
+            @Param("jobType") JobType jobType,
+            @Param("jobId") UUID jobId,
+            Pageable pageable
+    );
 
-    @Query(value = "SELECT BIN_TO_UUID(j.id) FROM jobs j WHERE j.status = 'ACTIVE' LIMIT 10",
-            nativeQuery = true)
-    List<String> testGetActiveJobIds();
+    @Query("""
+        select j from Job j
+        where j.industry.id in :industryIds
+        order by function('RAND')
+""")
+    List<Job> findRandomRelatedJobsByJobs(
+            @Param("industryIds") List<UUID> industryIds, Pageable pageable
+    );
+
+    Page<Job> findByRecruiter_UserIdAndStatus(UUID recruiterId, JobStatus status, Pageable pageable);
+
+    @Query(
+            value = "SELECT * FROM jobs j WHERE j.id IN :ids ORDER BY FIELD(j.id, :ids)",
+            nativeQuery = true
+    )
+    List<Job> findAllInOrder(@Param("ids") List<UUID> ids);
+
+    List<Job> findAllByStatus(JobStatus status);
+
+    @Query("SELECT j FROM Job j WHERE j.status = 'ACTIVE' AND j.applicationDeadline < :today")
+    List<Job> findExpiredJobs(@Param("today") LocalDate today);
 }
 
 

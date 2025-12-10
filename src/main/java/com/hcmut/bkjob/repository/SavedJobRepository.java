@@ -14,7 +14,9 @@ import java.util.UUID;
 
 @Repository
 public interface SavedJobRepository extends JpaRepository<SavedJob, UUID> {
+
     List<SavedJob> findByJobSeeker_User_Id(UUID userId);
     Optional<SavedJob> findByJobSeekerAndJob(JobSeeker jobSeeker, Job job);
     Page<SavedJob> findByJobSeeker_User_Id(UUID userId, Pageable pageable);
+    boolean existsByJobSeeker_User_IdAndJob_Id(UUID userId, UUID jobId);
 }

@@ -1,12 +1,14 @@
 package com.hcmut.bkjob.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.RecruiterRequest;
 import com.hcmut.bkjob.dto.request.RecruiterUpdateRequest;
 import com.hcmut.bkjob.dto.request.UserActionRequest;
 import com.hcmut.bkjob.dto.response.UserCreationResponse;
 import com.hcmut.bkjob.dto.response.UserResponse;
 import com.hcmut.bkjob.entity.Address;
+import com.hcmut.bkjob.entity.Industry;
 import com.hcmut.bkjob.entity.Recruiter;
 import com.hcmut.bkjob.entity.User;
 import com.hcmut.bkjob.enums.*;
@@ -15,6 +17,7 @@ import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.RecruiterMapper;
 import com.hcmut.bkjob.mapper.UserMapper;
 import com.hcmut.bkjob.repository.AddressRepository;
+import com.hcmut.bkjob.repository.IndustryRepository;
 import com.hcmut.bkjob.repository.RecruiterRepository;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.UserActionService;
@@ -24,6 +27,9 @@ import com.hcmut.bkjob.service.S3Service;
 import com.nimbusds.jose.JOSEException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,6 +37,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -48,6 +56,7 @@ public class RecruiterServiceImpl implements RecruiterService {
     private final JwtService jwtService;
     private final UserActionService userActionService;
     private final ObjectMapper objectMapper;
+    private final IndustryRepository industryRepository;
 
     @Override
     public UserCreationResponse create(RecruiterRequest request) throws JOSEException {
@@ -57,6 +66,10 @@ public class RecruiterServiceImpl implements RecruiterService {
             throw new AppException(ErrorCode.USER_NOT_VERIFIED);
         Address address = addressRepository.findById(request.getAddressId())
                         .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
+        List<Industry> industryList = List.of();
+        if(request.getIndustryIds() != null || !request.getIndustryIds().isEmpty()) {
+            industryList = industryRepository.findAllById(request.getIndustryIds());
+        }
         user.setType(UserType.RECRUITER);
         user.setStatus(UserStatus.ACTIVE);
         user.setAvatarUrl("https://bkjobfile.s3.ap-southeast-2.amazonaws.com/bkjobImage/default_company.png");
@@ -66,6 +79,8 @@ public class RecruiterServiceImpl implements RecruiterService {
                 .companyName(request.getCompanyName())
                 .address(address)
                 .description(request.getDescription())
+                .industries(industryList)
+                .employeesSize(request.getEmployeesSize())
                 .build();
 
         user.setRecruiter(recruiter);
@@ -137,6 +152,15 @@ public class RecruiterServiceImpl implements RecruiterService {
             recruiter.setAddress(address);
         }
 
+        if (request.getEmployeesSize() != null){
+            recruiter.setEmployeesSize(request.getEmployeesSize());
+        }
+
+        if (request.getIndustryIds() != null){
+            List<Industry> industries = industryRepository.findAllById(request.getIndustryIds());
+            recruiter.setIndustries(industries);
+        }
+
         // ===== admin reset avatar =====
         if (isAdmin && adminResetAvatar) {
             s3Service.deleteFile(user.getAvatarUrl());
@@ -161,5 +185,16 @@ public class RecruiterServiceImpl implements RecruiterService {
         return userMapper.toResponse(user);
     }
 
-
+    @Override
+    public PageResponse<UserResponse> rankingCompanyByApplication(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<User> pages = userRepository.rankingCompanyByApplications(pageable);
+        return PageResponse.<UserResponse>builder()
+                .totalPages(pages.getTotalPages())
+                .totalElements(pages.getTotalElements())
+                .items(pages.getContent().stream().map(userMapper::toResponse).toList())
+                .size(pages.getSize())
+                .page(page)
+                .build();
+    }
 }

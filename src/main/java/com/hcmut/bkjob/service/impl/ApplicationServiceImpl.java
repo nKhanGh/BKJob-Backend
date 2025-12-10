@@ -2,6 +2,7 @@ package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.ApplicationFilterRequest;
+import com.hcmut.bkjob.dto.request.ApplicationRecruiterFilterRequest;
 import com.hcmut.bkjob.dto.response.ApplicationDashboardResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.dto.response.JobResponse;
@@ -236,15 +237,86 @@ public class ApplicationServiceImpl implements ApplicationService {
         String email =  SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         UUID userId = user.getId();
-        long total = applicationRepository.countByJobSeeker_UserId(userId);
-        long pending =  applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.PENDING);
-        long accepted = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.ACCEPTED);
-        long rejected = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.REJECTED);
+        long total = 0;
+        long pending = 0;
+        long accepted = 0;
+        long rejected = 0;
+        if(user.getType() == UserType.JOB_SEEKER){
+             total = applicationRepository.countByJobSeeker_UserId(userId);
+             pending =  applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.PENDING);
+             accepted = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.ACCEPTED);
+             rejected = applicationRepository.countByJobSeeker_UserIdAndStatus(userId, ApplicationStatus.REJECTED);
+        } else if (user.getType() == UserType.RECRUITER){
+            total = applicationRepository.countByRecruiter(userId);
+            pending  = applicationRepository.countByJob_Recruiter_UserIdAndStatus(userId, ApplicationStatus.PENDING);
+            accepted = applicationRepository.countByJob_Recruiter_UserIdAndStatus(userId, ApplicationStatus.ACCEPTED);
+            rejected =  applicationRepository.countByJob_Recruiter_UserIdAndStatus(userId, ApplicationStatus.REJECTED);
+        }
         return ApplicationDashboardResponse.builder()
                 .acceptedCount(accepted)
                 .pendingCount(pending)
                 .rejectedCount(rejected)
                 .totalCount(total)
+                .build();
+    }
+
+    @Override
+    public PageResponse<ApplicationResponse> getFilterApplicationsForRecruiter(ApplicationRecruiterFilterRequest request, int page, int size) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new  AppException(ErrorCode.USER_NOT_FOUND));
+        UUID userId = user.getId();
+
+        Specification<Application> baseSpec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.join("job", JoinType.LEFT).join("recruiter", JoinType.LEFT).get("userId"), userId));
+
+            if(request.getStatus() != null)
+                predicates.add(cb.equal(root.get("status"),request.getStatus()));
+
+            if(request.isHasCv()){
+                predicates.add(cb.isNotNull(root.get("cv")));
+                predicates.add(cb.notEqual(root.get("cv"), ""));
+            }
+
+            if(request.isHasCoverLetter()){
+                predicates.add(cb.isNotNull(root.get("coverLetter")));
+                predicates.add(cb.notEqual(root.get("coverLetter"), ""));
+            }
+
+            if(request.getIndustryId() != null){
+                predicates.add(cb.equal(root.get("job").get("industry").get("id"), request.getIndustryId()));
+            }
+
+            return  cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Specification<Application> keywordSpec = null;
+        if (request.getKeyword() != null && !request.getKeyword().trim().isEmpty()) {
+            String keyword = "%" + request.getKeyword().trim().toLowerCase() + "%";
+
+            keywordSpec = (root, query, cb) -> {
+                assert query != null;
+                query.distinct(true);
+
+                List<Predicate> orList = new ArrayList<>();
+
+                orList.add(cb.like(cb.lower(root.join("job", JoinType.LEFT).get("title")), keyword));
+                orList.add(cb.like(cb.lower(root.join("jobSeeker", JoinType.LEFT).get("fullName")), keyword));
+
+                return cb.or(orList.toArray(new Predicate[0]));
+            };
+        }
+
+        Specification<Application>  specification = keywordSpec == null ? baseSpec : baseSpec.and(keywordSpec);
+
+        Page<Application> results = applicationRepository.findAll(specification, PageRequest.of(page, size));
+        return PageResponse.<ApplicationResponse>builder()
+                .items(results.getContent().stream().map(applicationMapper::toResponse).toList())
+                .totalElements(results.getTotalElements())
+                .totalPages(results.getTotalPages())
+                .size(results.getSize())
+                .page(page)
                 .build();
     }
 }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.request.JobSearchRequest;
+import com.hcmut.bkjob.dto.request.JobSearchRequestForRecruiter;
 import com.hcmut.bkjob.dto.response.JobResponse;
 
 import java.time.Instant;
@@ -17,6 +18,10 @@ public interface JobService {
             JobSearchRequest request,
             Instant postedAfter
     ) throws JsonProcessingException;
+
+    PageResponse<JobResponse> searchJobsForRecruiter(
+            int page, int size, JobSearchRequestForRecruiter request
+    );
 
     PageResponse<JobResponse> getAllJobs(int page, int size);
 
@@ -35,6 +40,7 @@ public interface JobService {
 
     List<JobResponse> getRelativeJobByUserApplication(UUID userId);
     List<JobResponse> getRelativeJobByJob(UUID jobId);
+    List<JobResponse> getRelativeJobBySavedJobs(UUID userId);
 
-
+    List<JobResponse> getActiveJobByRecruiter(UUID recruiterId);
 }

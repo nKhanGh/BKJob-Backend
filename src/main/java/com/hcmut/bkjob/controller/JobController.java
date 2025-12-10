@@ -6,9 +6,11 @@ import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.InactivateRequest;
 import com.hcmut.bkjob.dto.request.JobRequest;
 import com.hcmut.bkjob.dto.request.JobSearchRequest;
+import com.hcmut.bkjob.dto.request.JobSearchRequestForRecruiter;
 import com.hcmut.bkjob.dto.response.JobResponse;
 import com.hcmut.bkjob.service.JobRecommendationStrategy;
 import com.hcmut.bkjob.service.JobService;
+import com.hcmut.bkjob.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,6 +27,7 @@ public class JobController {
 
     private final JobService jobService;
     private final JobRecommendationStrategy jobRecommendationStrategy;
+    private final UserService userService;
 
     @GetMapping("/search-by-keywords")
     public ApiResponse<PageResponse<JobResponse>> searchJobs(
@@ -35,6 +38,17 @@ public class JobController {
     ) throws JsonProcessingException {
         return ApiResponse.<PageResponse<JobResponse>>builder()
                 .result(jobService.searchJobs(page, size, request, postedAfter))
+                .build();
+    }
+
+    @GetMapping("/search/recruiter")
+    public ApiResponse<PageResponse<JobResponse>> searchJobByRecruiter(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            JobSearchRequestForRecruiter request
+            ){
+        return ApiResponse.<PageResponse<JobResponse>>builder()
+                .result(jobService.searchJobsForRecruiter(page, size, request))
                 .build();
     }
 
@@ -96,7 +110,7 @@ public class JobController {
     @GetMapping("/recommendation")
     ApiResponse<PageResponse<JobResponse>> recommendationJobs(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "30") int size
     ) {
         return ApiResponse.<PageResponse<JobResponse>>builder()
                 .result(jobRecommendationStrategy.recommend(page, size))
@@ -120,6 +134,28 @@ public class JobController {
     public ApiResponse<List<JobResponse>> getRelativeByUserApplication(@PathVariable UUID userId) {
         return ApiResponse.<List<JobResponse>>builder()
                 .result(jobService.getRelativeJobByUserApplication(userId))
+                .build();
+    }
+
+    @GetMapping("/relative/job/{jobId}")
+    public ApiResponse<List<JobResponse>> getRelativeJobsByJob(@PathVariable UUID jobId) {
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobService.getRelativeJobByJob(jobId))
+                .build();
+    }
+
+    @GetMapping("/relative/saved-jobs")
+    public ApiResponse<List<JobResponse>> getRelativeJobsByUserId() {
+        UUID userId = userService.getMyInfo().getId();
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobService.getRelativeJobBySavedJobs(userId))
+                .build();
+    }
+
+    @GetMapping("/recruiter/{recruiterId}")
+    public ApiResponse<List<JobResponse>> getActiveJobByRecruiter(@PathVariable UUID recruiterId) {
+        return ApiResponse.<List<JobResponse>>builder()
+                .result(jobService.getActiveJobByRecruiter(recruiterId))
                 .build();
     }
 }

@@ -72,8 +72,10 @@ public class BaseJobRecommendationStrategy implements JobRecommendationStrategy 
     @Override
     public double calculateScore(JobSeeker jobSeeker, Job job) {
         double score = 0.0;
-        score += calculateSkillMatch(jobSeeker.getSkills().stream().map(String::toLowerCase).toList(), job.getSkillRequired()) * 0.2;
-        score += calculateExperienceMatch(jobSeeker.getExperience(), jobSeeker.getYearExperience(),
+        if (jobSeeker.getSkills() != null)
+            score += calculateSkillMatch(jobSeeker.getSkills().stream().map(String::toLowerCase).toList(), job.getSkillRequired()) * 0.2;
+        if (jobSeeker.getExperience() != null)
+            score += calculateExperienceMatch(jobSeeker.getExperience(), jobSeeker.getYearExperience(),
                 job.getExperienceRequired(), job.getYearExperienceRequired()) * 0.2;
         Pageable pageable = PageRequest.of(0,3, Sort.by("createdAt").descending());
 

@@ -4,6 +4,7 @@ package com.hcmut.bkjob.dto.request;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -16,4 +17,6 @@ public class RecruiterUpdateRequest {
     UUID addressId;
     String description;
     String reason;
+    String employeesSize;
+    List<UUID> industryIds;
 }

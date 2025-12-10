@@ -14,4 +14,5 @@ public class IndustryResponse {
     private String iconUrl;
     private boolean isActive;
     private int jobCount;
+    private String icon;
 }
