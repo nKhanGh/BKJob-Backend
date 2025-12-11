@@ -1,0 +1,5 @@
+package com.hcmut.bkjob.enums;
+
+public enum NotificationType {
+    APPLICATION_ACCEPTED, APPLICATION_REJECTED, APPLICATION_RECEIVED, APPLICATION_SUBMITTED
+}

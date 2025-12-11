@@ -2,12 +2,17 @@ package com.hcmut.bkjob.service.impl;
 
 import com.hcmut.bkjob.dto.request.EmailSendRequest;
 import com.hcmut.bkjob.dto.request.MailRecipient;
+import com.hcmut.bkjob.dto.request.NotificationEvent;
+import com.hcmut.bkjob.dto.request.NotificationRequest;
+import com.hcmut.bkjob.entity.Application;
 import com.hcmut.bkjob.entity.JobDocument;
+import com.hcmut.bkjob.enums.NotificationType;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.repository.JobDocumentRepository;
 import com.hcmut.bkjob.service.KafkaService;
 
+import com.hcmut.bkjob.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +27,7 @@ import org.springframework.stereotype.Service;
 public class KafkaServiceImpl implements KafkaService {
     private final JobDocumentRepository jobDocumentRepository;
     private final EmailServiceImpl emailService;
+    private final NotificationService notificationService;
 
     @NonFinal
     @Value("${app.frontendUrl}")
@@ -45,6 +51,9 @@ public class KafkaServiceImpl implements KafkaService {
         }
     }
 
+
+
+
     @KafkaListener(topics = "update-job-to-elastic-search", groupId = "job-elastic-search")
     public void updateJobInElasticSearch(JobDocument jobDocument, Acknowledgment ack){
         try{
@@ -60,6 +69,12 @@ public class KafkaServiceImpl implements KafkaService {
         }
     }
 
+    @Override
+    @KafkaListener(topics = "notification-realtime", groupId = "notification-service")
+    public void sendNotification(NotificationRequest request, Acknowledgment ack) {
+        notificationService.createAndSendNotification(request);
+        ack.acknowledge();
+    }
 
     @Override
     @KafkaListener(topics = "welcome-to-application", groupId = "email-service")
