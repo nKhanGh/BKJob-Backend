@@ -35,7 +35,7 @@ import java.text.ParseException;
 public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer {
 
     JwtService jwtService;
-    UserRepository userRepository; // ✅ Thêm UserRepository
+    UserRepository userRepository;
 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
@@ -48,40 +48,30 @@ public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer
                 if (StompCommand.CONNECT.equals(accessor.getCommand())) {
                     String token = accessor.getFirstNativeHeader("Authorization");
 
-                    log.info("🔍 Authorization header: {}", token);
 
                     if (token != null && token.startsWith("Bearer ")) {
                         token = token.substring(7);
-                        log.info("Token: {}", token);
                         try{
                             SignedJWT signedJWT = jwtService.verifyToken(token, false);
                             String email = signedJWT.getJWTClaimsSet().getSubject();
 
-                            log.info("🔍 Extracted email from JWT: '{}'", email);
 
-                            // ✅ Verify user tồn tại
                             User user = userRepository.findByEmail(email)
                                     .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
-                            log.info("✅ User found: {}", user.getId());
 
                             UsernamePasswordAuthenticationToken auth =
                                     new UsernamePasswordAuthenticationToken(email, null, null);
 
-                            // ✅ Set vào accessor
                             accessor.setUser(auth);
 
-                            log.info("✅ Principal set: {}", accessor.getUser().getName());
 
                         } catch (ParseException | JOSEException e) {
-                            log.error("❌ JWT verification failed", e);
                             throw new RuntimeException(e);
                         } catch (AppException e) {
-                            log.error("❌ User not found", e);
                             throw new RuntimeException(e);
                         }
                     } else {
-                        log.error("❌ No valid Authorization header");
                         throw new AppException(ErrorCode.UNAUTHENTICATED);
                     }
                 }

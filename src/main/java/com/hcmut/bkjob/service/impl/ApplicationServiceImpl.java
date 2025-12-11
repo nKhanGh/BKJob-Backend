@@ -3,6 +3,7 @@ package com.hcmut.bkjob.service.impl;
 import com.hcmut.bkjob.dto.PageResponse;
 import com.hcmut.bkjob.dto.request.ApplicationFilterRequest;
 import com.hcmut.bkjob.dto.request.ApplicationRecruiterFilterRequest;
+import com.hcmut.bkjob.dto.request.NotificationRequest;
 import com.hcmut.bkjob.dto.response.ApplicationDashboardResponse;
 import com.hcmut.bkjob.dto.response.ApplicationResponse;
 import com.hcmut.bkjob.dto.response.JobResponse;
@@ -10,9 +11,7 @@ import com.hcmut.bkjob.entity.Application;
 import com.hcmut.bkjob.entity.Job;
 import com.hcmut.bkjob.entity.JobSeeker;
 import com.hcmut.bkjob.entity.User;
-import com.hcmut.bkjob.enums.ApplicationStatus;
-import com.hcmut.bkjob.enums.FolderName;
-import com.hcmut.bkjob.enums.UserType;
+import com.hcmut.bkjob.enums.*;
 import com.hcmut.bkjob.exception.AppException;
 import com.hcmut.bkjob.exception.ErrorCode;
 import com.hcmut.bkjob.mapper.ApplicationMapper;
@@ -25,6 +24,7 @@ import com.hcmut.bkjob.repository.JobSeekerRepository;
 import com.hcmut.bkjob.repository.UserRepository;
 import com.hcmut.bkjob.service.ApplicationService;
 import com.hcmut.bkjob.service.FileService;
+import com.hcmut.bkjob.service.NotificationService;
 import com.hcmut.bkjob.service.S3Service;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
@@ -34,6 +34,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -57,6 +58,8 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final S3Service s3Service;
+    private final NotificationService notificationService;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Override
     public ApplicationResponse applyJob(UUID jobId, UUID jobSeekerId, String coverLetter, MultipartFile cvFile) throws IOException {
@@ -76,8 +79,28 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .jobSeeker(jobSeeker)
                 .job(job)
                 .build();
+        application = applicationRepository.save(application);
 
-        return applicationMapper.toResponse(applicationRepository.save(application));
+        kafkaTemplate.send("notification-realtime", NotificationRequest.builder()
+                .userId(application.getJobSeeker().getUserId())
+                .title("Apply to a job")
+                .content("You have apply to a job \"" + application.getJob().getTitle() + "\". You can track your application status and receive updates on the Application page.")
+                .referenceType(NotificationReference.APPLICATION)
+                .type(NotificationType.APPLICATION_SUBMITTED)
+                .referenceId(application.getId())
+                .build()
+        );
+
+        kafkaTemplate.send("notification-realtime", NotificationRequest.builder()
+                .userId(application.getJob().getRecruiter().getUserId())
+                .title("Apply to a job")
+                .content("Your job \"" + application.getJob().getTitle() + "\" have a new apply by job seeker \"" + application.getJobSeeker().getFullName() + "\". You can track your job application status and receive updates on the Application page.")
+                .referenceType(NotificationReference.APPLICATION)
+                .type(NotificationType.APPLICATION_RECEIVED)
+                .referenceId(application.getId())
+                .build());
+
+        return applicationMapper.toResponse(application);
     }
 
     @Override
@@ -86,6 +109,16 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND));
 
         application.setStatus(status);
+
+        kafkaTemplate.send("notification-realtime", NotificationRequest.builder()
+                .userId(application.getJobSeeker().getUserId())
+                .title("Application status - " + application.getStatus().name().toLowerCase())
+                .content("Your application to job \"" + application.getJob().getTitle() + "\" has been " + application.getStatus().name().toLowerCase() +". You can track your application status and receive updates on the Application page.")
+                .referenceType(NotificationReference.APPLICATION)
+                        .type(status.equals(ApplicationStatus.ACCEPTED) ?  NotificationType.APPLICATION_ACCEPTED : NotificationType.APPLICATION_REJECTED)
+                .referenceId(application.getId())
+                .build()
+        );
 
         return applicationMapper.toResponse(applicationRepository.save(application));
     }
