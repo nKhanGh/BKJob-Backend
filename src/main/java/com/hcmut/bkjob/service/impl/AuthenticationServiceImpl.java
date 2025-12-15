@@ -103,10 +103,15 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     }
 
     @Override
-    public EmailVerifyResponse verifyEmail(EmailVerifyRequest request) {
+    public EmailVerifyResponse verifyEmail(EmailVerifyRequest request) throws JOSEException {
+        User user = userService.findByEmail(request.getEmail()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         EmailVerifyResponse response =  emailService.verifyEmail(request);
-        if(response.isValid())
+        if(response.isValid()){
             userService.setStatus(request.getEmail(), UserStatus.VERIFIED);
+            response.setAccessToken(jwtService.generateToken(user, true));
+            response.setRefreshToken(jwtService.generateToken(user, false));
+        }
+
         return response;
     }
 

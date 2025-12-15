@@ -10,6 +10,10 @@
 - 🐬 MySQL
 - 🔴 Redis
 - 📦 Maven
+- 🦉 Kafka
+- 🔌 WebSocket
+- 🔍 Elastic search
+- 📁 AWS S3
 
 ---
 
@@ -25,6 +29,7 @@ bkjob/
 ├── entity/                 # Chứa entity ứng với bảng trong db
 ├── enums/                  # Các enums dùng trong toàn bộ dự án
 ├── exception/              # Custom, handle exception
+├── mapper/                 # Mapping data
 ├── repository/             # Các interface JPA Repository
 ├── scheduler/              # Các task chạy theo lịch
 ├── security/               # Cấu hình bảo mật JWT, OAuth2
@@ -57,10 +62,4 @@ mvn spring-boot:run
 
 ---
 
-## 📸 Giao diện demo
-
-(Đang cập nhật)
-
----
-
-> Made with 💙 by BKJob Team - General Project - Software Technology L02 - Team 01 - 2025
+> Made with 💙 by BKJob Team - Integration Project - Software Technology L02 - Team 01 - 2025

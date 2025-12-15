@@ -67,7 +67,7 @@ public class RecruiterServiceImpl implements RecruiterService {
         Address address = addressRepository.findById(request.getAddressId())
                         .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
         List<Industry> industryList = List.of();
-        if(request.getIndustryIds() != null || !request.getIndustryIds().isEmpty()) {
+        if(request.getIndustryIds() != null && !request.getIndustryIds().isEmpty()) {
             industryList = industryRepository.findAllById(request.getIndustryIds());
         }
         user.setType(UserType.RECRUITER);

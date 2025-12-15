@@ -52,7 +52,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/verify-email")
-    ApiResponse<EmailVerifyResponse> verifyEmail(@RequestBody @Valid EmailVerifyRequest request){
+    ApiResponse<EmailVerifyResponse> verifyEmail(@RequestBody @Valid EmailVerifyRequest request) throws JOSEException {
         return ApiResponse.<EmailVerifyResponse>builder()
                 .result(authenticationService.verifyEmail(request))
                 .build();

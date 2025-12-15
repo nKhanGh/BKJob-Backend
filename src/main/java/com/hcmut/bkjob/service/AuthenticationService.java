@@ -12,7 +12,7 @@ public interface AuthenticationService {
     IntrospectResponse introspect(IntrospectRequest request) throws ParseException, JOSEException;
     RefreshTokenResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException;
     UserResponse register(RegisterRequest request);
-    EmailVerifyResponse verifyEmail(EmailVerifyRequest request);
+    EmailVerifyResponse verifyEmail(EmailVerifyRequest request) throws JOSEException;
     void forgotPassword(ForgotPasswordRequest request);
     void resetPassword(PasswordResetRequest request);
 
