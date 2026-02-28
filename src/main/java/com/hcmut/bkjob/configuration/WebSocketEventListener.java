@@ -33,7 +33,7 @@ public class WebSocketEventListener {
     SimpMessagingTemplate messagingTemplate;
     UserRepository userRepository;
     RedisService redis;
-
+    
     static final String SESSION_KEY = "ws:session:";  // sessionId -> userId
     static final String USER_ONLINE_KEY = "ws:user:"; // userId -> true/false
     static final String LAST_SEEN_KEY = "ws:lastSeen:"; // userId -> timestamp

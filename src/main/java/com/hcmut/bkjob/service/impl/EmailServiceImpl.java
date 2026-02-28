@@ -299,7 +299,7 @@ public class EmailServiceImpl implements EmailService {
                 .sender(MailSender.builder()
                         .name("BKJOB")
                         .email(mailSender)
-                        .build()
+                        .build()  
                 )
                 .to(List.of(request.getMailRecipient()))
                 .subject(request.getSubject())

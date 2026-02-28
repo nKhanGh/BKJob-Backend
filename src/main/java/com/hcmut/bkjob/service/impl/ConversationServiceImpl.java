@@ -46,7 +46,7 @@ public class ConversationServiceImpl implements ConversationService {
         UUID userId = userService.getMyInfo().getId();
         List<Conversation> conversations = conversationRepository.findByUserId(userId);
         log.info("getMyConversations: userId = {}, conversations = {}", userId, conversations.stream().map(con -> con.getId()).toList());
-        return conversations.stream().filter(conv -> conv.getMessages() != null && !conv.getMessages().isEmpty()).map( conv -> {
+        return conversations.stream().filter(conv -> conv.getMessages() != null && !conv.getMessages().isEmpty() && (conv.getFUser() != null && conv.getSUser() != null )).map( conv -> {
             User otherUser = conv.getOtherUser(userId);
             Long unreadCount = messageRepository.countUnreadMessages(conv.getId(), userId);
 
@@ -96,7 +96,7 @@ public class ConversationServiceImpl implements ConversationService {
             Long unreadCount = 0L;
             boolean isYourLastMessage = false;
 
-            if (conversationId != null) {
+            if (conversationId != null && optionalConv.get().getFUser() != null && optionalConv.get().getSUser() != null) {
                 lastMsg = messageRepository.findLastMessage(conversationId);  // tối ưu
                 unreadCount = messageRepository.countUnreadMessages(conversationId, currentUserId);
                 isYourLastMessage = lastMsg != null &&

@@ -101,7 +101,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         emailService.sendOtpEmail(request.getEmail());
         return userResponse;
     }
-
+    
     @Override
     public EmailVerifyResponse verifyEmail(EmailVerifyRequest request) throws JOSEException {
         User user = userService.findByEmail(request.getEmail()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));

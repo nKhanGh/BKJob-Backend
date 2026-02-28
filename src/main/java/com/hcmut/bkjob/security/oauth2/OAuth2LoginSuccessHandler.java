@@ -27,7 +27,6 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-
 public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
     UserService userService;
     JwtService jwtService;

@@ -253,6 +253,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Page<Application>  applicationPage = applicationRepository.findAll(specification, pageable);
         List<ApplicationResponse> items = applicationPage.getContent()
                 .stream()
+                .filter(a -> a.getJobSeeker() != null && a.getJob() != null)
                 .map(applicationMapper::toResponse)
                 .toList();
 
@@ -303,6 +304,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Specification<Application> baseSpec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.join("job", JoinType.LEFT).join("recruiter", JoinType.LEFT).get("userId"), userId));
+            predicates.add(cb.isNotNull(root.get("jobSeeker")));
 
             if(request.getStatus() != null)
                 predicates.add(cb.equal(root.get("status"),request.getStatus()));
@@ -345,7 +347,7 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         Page<Application> results = applicationRepository.findAll(specification, PageRequest.of(page, size));
         return PageResponse.<ApplicationResponse>builder()
-                .items(results.getContent().stream().map(applicationMapper::toResponse).toList())
+                .items(results.getContent().stream().filter(a -> a.getJobSeeker() != null && a.getJob() != null).map(applicationMapper::toResponse).toList())
                 .totalElements(results.getTotalElements())
                 .totalPages(results.getTotalPages())
                 .size(results.getSize())
